@@ -28,6 +28,8 @@ CONTENTS                                                *vellum-contents*
 - Git, because vim.pack clones plugins on first start.
 - The build tools and other programs listed in README.md. Run
   |:VellumHealth| to see which of them are missing.
+- Rust (`cargo`) is optional: it builds Blink's native fuzzy matcher.
+  Without it, Blink uses its Lua matcher.
 
 ==============================================================================
 2. INSTALLATION                                             *vellum-install*
@@ -246,7 +248,8 @@ are set. Without them Vellum warns and skips that server.
 
 :VellumHealth                                                 *:VellumHealth*
         Open `:checkhealth vellum`. It reports Neovim, Git, plugin
-        failures, LSP state, and the core prerequisite checks.
+        failures, LSP state, Blink's fuzzy matcher, and the core
+        prerequisite checks.
 
 :VellumCheck                                                   *:VellumCheck*
         Load every registered plugin and report failures. Some plugins need
@@ -278,7 +281,8 @@ are set. Without them Vellum warns and skips that server.
         an install or update; use this after adding a build tool or to
         rebuild Blink's native fuzzy matcher: `:VellumBuild blink-cmp`.
         Restart Neovim if the plugin was already loaded. A build may block
-        the editor until it finishes.
+        the editor until it finishes. A successful Blink build removes its
+        `target/` directory; a failed build keeps it for debugging.
 
 :VellumClean [name ...]                                       *:VellumClean*
         Preview installed vim.pack plugins that are not part of the
@@ -379,6 +383,9 @@ Start with |:VellumInfo|, then |:VellumCheck|, then |:VellumHealth|.
 - A plugin fails to load: |:VellumCheck| shows the traceback, and
   |:VellumProfile| lists the failed plugin. Fix the section with
   `plugin_overrides` or disable it with `disabled_plugins`.
+- Blink reports that its native fuzzy matcher is missing: install Rust,
+  run `:VellumBuild blink-cmp`, and restart. Without Rust, Vellum uses the
+  Lua matcher and does not show the build warning.
 - `:VellumProfile`, `:VellumUpdate`, `:VellumBuild`, `:VellumCheck`, and
   `:VellumClean` are missing: Vellum is running with --noplugin or
   `plugins = false`; those commands are registered only when the plugin
@@ -401,7 +408,8 @@ Notes ~
   registered, but the core editor behavior, |:VellumInfo|, and
   |:VellumHealth| remain available.
 - Blink uses the `default` snippet preset. A consumer that adds LuaSnip
-  should override `blink-cmp` as shown in |vellum-overrides|.
+  should override `blink-cmp` as shown in |vellum-overrides|. Without a
+  built native library, Blink uses its Lua fuzzy matcher.
 - render-markdown renders Markdown in the buffer with WikiLink rendering
   enabled. If you use obsidian.nvim, disable its UI
   (`ui = { enable = false }`) so the two renderers do not compete.

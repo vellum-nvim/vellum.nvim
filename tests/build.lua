@@ -36,6 +36,51 @@ assert(
     "build() returned the wrong error for an unknown plugin: " .. tostring(unknown_err)
 )
 
+-- Blink's build hook removes target/ only after a successful native build.
+local completion = require("vellum.lsp.completion")["blink-cmp"]
+local previous_blink = package.loaded["blink.cmp"]
+
+local function blink_stub(path, succeeds)
+    local available = false
+    package.loaded["blink.cmp"] = {
+        build = function()
+            available = succeeds
+            return { pwait = function() end }
+        end,
+        library_available = function()
+            return available
+        end,
+        get_repo_root = function()
+            return path
+        end,
+    }
+end
+
+local function make_target()
+    local path = vim.fn.tempname()
+    vim.fn.mkdir(vim.fs.joinpath(path, "target"), "p")
+    local file = io.open(vim.fs.joinpath(path, "target", "artifact"), "w")
+    if file then
+        file:write("x")
+        file:close()
+    end
+    return path
+end
+
+local successful = make_target()
+blink_stub(successful, true)
+completion.build()
+assert(vim.uv.fs_stat(vim.fs.joinpath(successful, "target")) == nil, "successful build kept target/")
+vim.fn.delete(successful, "rf")
+
+local failed = make_target()
+blink_stub(failed, false)
+completion.build()
+assert(vim.uv.fs_stat(vim.fs.joinpath(failed, "target")) ~= nil, "failed build removed target/")
+vim.fn.delete(failed, "rf")
+
+package.loaded["blink.cmp"] = previous_blink
+
 vim.pack.add = pack_add
 vim.pack.get = pack_get
 

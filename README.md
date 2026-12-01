@@ -16,10 +16,10 @@ A Neovim distribution core built on `vim.pack` and based on [IceNvim](https://gi
 
 - Neovim `0.12.0` or newer. Vellum uses `vim.pack`, `vim.lsp.config` auto-discovery, and the `main` branch of nvim-treesitter.
 - Git, because `vim.pack` clones plugins into `stdpath("data")` on first start.
-- Recommended build tools: a C compiler and `cmake` (telescope-fzf-native), `cargo` (blink.cmp's fuzzy matcher), `node` and `npm` (most Mason packages), the `tree-sitter` CLI, `python3`, and `gzip` or `7z`.
+- Recommended build tools: a C compiler and `cmake` (telescope-fzf-native), `cargo` (blink.cmp's native fuzzy matcher; Blink uses its Lua matcher without it), `node` and `npm` (most Mason packages), the `tree-sitter` CLI, `python3`, and `gzip` or `7z`.
 - Optional feature tools: `rg` and `fd` for Telescope pickers, `lazygit` for `<leader>gg`, `tokei` for `:VellumTokei`, and a Nerd Font.
 
-`:checkhealth vellum` reports missing required tools as errors and missing optional or platform-specific tools (including `curl`, `wget`, `fd`, `rg`, `yarn`, `pip3`, `cl` on Windows, and `unzip`, `xclip`, and `zip` on Linux) as warnings with a hint.
+`:checkhealth vellum` reports missing required tools as errors and missing optional or platform-specific tools (including `curl`, `wget`, `fd`, `rg`, `yarn`, `pip3`, `cl` on Windows, and `unzip`, `xclip`, and `zip` on Linux) as warnings with a hint. It also reports whether Blink's native fuzzy matcher is built.
 
 ## Installation
 
@@ -69,6 +69,8 @@ Vellum manages its plugins with the same `vim.pack` instance as the consuming co
 ## First run
 
 Start Neovim and accept the `vim.pack` install prompt. Wait for the plugin downloads, then restart once.
+
+Blink builds its native fuzzy matcher on install when `cargo` is available. Without Rust, Vellum selects Blink's Lua matcher; install Rust and run `:VellumBuild blink-cmp` to rebuild. A successful build removes the Rust `target/` directory; a failed build keeps it for debugging.
 
 No LSP server is enabled by default. After you enable servers in `setup()`, Mason installs their packages on the first start and Vellum enables them as soon as the install finishes; no extra restart is needed. A custom server needs `setup.cmd` and `setup.filetypes`.
 

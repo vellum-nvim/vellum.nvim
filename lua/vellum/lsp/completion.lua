@@ -8,9 +8,51 @@ return {
         event = { "InsertEnter", "CmdlineEnter", "VellumLoad", "User Dashboard-Mason" },
         build = function()
             local cmp = require("blink.cmp")
+            if type(cmp.build) ~= "function" then
+                return
+            end
+
+            local was_available = type(cmp.library_available) == "function" and cmp.library_available()
             cmp.build():pwait()
+
+            -- Blink moves the compiled library into lib/ before the build task
+            -- resolves. The target/ directory is only a cache after that, so
+            -- drop it; keep it when the build failed for easier debugging.
+            local is_available = type(cmp.library_available) == "function" and cmp.library_available()
+            if not was_available and is_available and type(cmp.get_repo_root) == "function" then
+                local root = cmp.get_repo_root()
+                if root ~= nil then
+                    vim.fn.delete(vim.fs.joinpath(root, "target"), "rf")
+                end
+            end
         end,
         main = "blink.cmp",
+        config = function(opts)
+            local cmp = require("blink.cmp")
+
+            -- Blink v2 tells lazy.nvim users to add a build step, which does
+            -- not apply here. Use the Lua matcher instead of warning whenever
+            -- the native library has not been built.
+            local available = type(cmp.library_available) == "function" and cmp.library_available()
+            if available == false then
+                opts = vim.deepcopy(opts)
+                opts.fuzzy = opts.fuzzy or {}
+                if opts.fuzzy.implementation == nil then
+                    opts.fuzzy.implementation = "lua"
+                end
+
+                if vim.fn.executable("cargo") == 1 then
+                    vim.schedule(function()
+                        vim.notify(
+                            "Vellum: blink.cmp's native fuzzy matcher is not built; run :VellumBuild blink-cmp",
+                            vim.log.levels.INFO
+                        )
+                    end)
+                end
+            end
+
+            cmp.setup(opts)
+        end,
         opts = {
             snippets = {
                 preset = "default",

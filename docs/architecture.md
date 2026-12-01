@@ -70,7 +70,7 @@ Presets live in `config.presets` and contribute a parser list, a disabled-plugin
 
 `plugins.lua` provides the `mason` section. It loads on `User VellumAfter blink-cmp`, installs the packages of every enabled server and its formatter packages, maps Mason package names through `mason-lspconfig`, injects Blink's LSP capabilities plus `foldingRange.lineFoldingOnly`, and calls `vim.lsp.config()` for each enabled server that is not `managed_by_plugin`. A server is configured before its install starts; when the install succeeds, the loader calls `vim.lsp.enable()` for it, so a first install becomes usable in the same session. A server missing from `mason-lspconfig`'s mapping uses its own name and is configured when `setup.cmd` and `setup.filetypes` are present; a non-Mason command is enabled immediately. `setup.on_attach` is passed through `vim.lsp.config()` and is not called a second time from `LspAttach`. The loader keeps its own configured-server list instead of reading `vim.lsp.config._configs`.
 
-`completion.lua` configures blink.cmp with the `default` snippet preset and disables completion for large files and picker buffers. `format.lua` builds none-ls sources from enabled `state.lsp` entries that have a `formatter` and skips a formatter module that cannot be loaded with a warning. It defines `<leader>lf` through `vim.lsp.buf.format()`, preferring the `null-ls` client when it is attached. `extra.lua` adds lspsaga and trouble with their keymaps. `info.lua` renders `:VellumLsp`.
+`completion.lua` configures blink.cmp with the `default` snippet preset and disables completion for large files and picker buffers. It selects the Lua fuzzy matcher when the native library is missing, so Blink's lazy.nvim build warning does not appear; after a successful native build it removes the plugin's `target/` directory, and a failed build keeps it for debugging. `format.lua` builds none-ls sources from enabled `state.lsp` entries that have a `formatter` and skips a formatter module that cannot be loaded with a warning. It defines `<leader>lf` through `vim.lsp.buf.format()`, preferring the `null-ls` client when it is attached. `extra.lua` adds lspsaga and trouble with their keymaps. `info.lua` renders `:VellumLsp`.
 
 A server whose Mason package is unknown to `mason-lspconfig` falls back to its own name. It is configured when `setup.cmd` and `setup.filetypes` are provided; otherwise Vellum warns and skips it instead of aborting the whole Mason configuration.
 
@@ -88,7 +88,7 @@ An extra is a Lua module under `lua/vellum/extras/lang/` that returns a table, o
 - `:VellumConfig` (`config_view.lua`) renders a snapshot of the merged config and `state.plugins` into a read-only Lua buffer.
 - `:VellumLsp` (`lsp/info.lua`), `:VellumExtras` (`extras.lua`), and `:VellumProfile` (`plugins/profile.lua`) render their own slices of state.
 - `:VellumCheck` (`plugins/check.lua`) loads every registered plugin, retries failures once, and returns the passed, failed, and skipped lists.
-- `:checkhealth vellum` (`health.lua`) aggregates metadata, plugin, LSP, and prerequisite checks.
+- `:checkhealth vellum` (`health.lua`) aggregates metadata, plugin, LSP, prerequisite, and Blink fuzzy matcher checks.
 
 ## Extension points
 

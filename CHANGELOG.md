@@ -10,4 +10,7 @@ All notable changes to Vellum are documented here. The format follows [Keep a Ch
 
 ### Changed
 
+- Blink now selects its Lua fuzzy matcher when the native library is missing instead of showing Blink V2's lazy.nvim build warning.
+- Blink's build step removes the Rust `target/` directory after a successful build; a failed build keeps it for debugging.
 - Build failures are reported as warnings instead of aborting the `PackChanged` handler.
+- `:checkhealth vellum` reports whether Blink's native fuzzy matcher is built.

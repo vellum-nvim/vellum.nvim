@@ -41,6 +41,22 @@ local function check_any(names, label, message)
     end
 end
 
+--- Whether blink.cmp's native fuzzy library exists.
+---@return boolean|nil available nil when blink.cmp is not installed
+local function blink_native_library()
+    local ok, plugins = pcall(vim.pack.get)
+    if not ok then
+        return nil
+    end
+    for _, plugin in ipairs(plugins) do
+        if plugin.spec.name == "blink.cmp" and plugin.path ~= nil then
+            local libraries = vim.fn.glob(vim.fs.joinpath(plugin.path, "lib", "libblink_cmp_fuzzy.*"), false, true)
+            return #libraries > 0
+        end
+    end
+    return nil
+end
+
 M.check = function()
     vim.health.start("Vellum Prerequisites")
     vim.health.info("At least one [nerd font] should be installed; this is not checked.")
@@ -62,7 +78,7 @@ M.check = function()
     check_optional("tree-sitter", "the tree-sitter CLI is optional; nvim-treesitter can install parsers without it.")
     check_optional(
         "cargo",
-        "cargo is needed to build blink.cmp's fuzzy matcher from source when no prebuilt binary is available."
+        "cargo is optional; it builds blink.cmp's native fuzzy matcher (:VellumBuild blink-cmp). Without it, the Lua matcher is used."
     )
 
     if vim.fn.executable("gzip") == 1 or vim.fn.executable("7z") == 1 then
@@ -100,6 +116,19 @@ M.check = function()
         else
             optional("uclip.exe enables correct unicode copy / paste; without it, clip.exe is used as a fallback.")
         end
+    end
+
+    vim.health.start("Vellum Completion")
+
+    local native_fuzzy = blink_native_library()
+    if native_fuzzy == nil then
+        vim.health.info("blink.cmp is not installed; the native fuzzy matcher is not checked.")
+    elseif native_fuzzy then
+        vim.health.ok("blink.cmp's native fuzzy matcher is built.")
+    else
+        vim.health.warn(
+            "blink.cmp's native fuzzy matcher is not built; the Lua matcher is used. Install Rust, run :VellumBuild blink-cmp, and restart."
+        )
     end
 
     vim.health.start("Vellum Lsp Support")
