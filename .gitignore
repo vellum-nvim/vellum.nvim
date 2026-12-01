@@ -1,0 +1,10 @@
+# lock
+*-lock.json
+
+# repo
+temp/
+*.log
+
+# os
+.DS_Store
+Desktop.ini

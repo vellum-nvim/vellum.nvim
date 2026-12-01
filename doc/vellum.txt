@@ -1,0 +1,404 @@
+*vellum.txt*  A vim.pack-native Neovim distribution core
+*vellum* *vellum.nvim*
+
+Vellum packages editor defaults, a vim.pack plugin loader, a default plugin
+set, LSP wiring, built-in extras, and colorschemes. It is a library: it never
+calls setup() on its own. Call |vellum-setup| from your init.lua.
+
+==============================================================================
+CONTENTS                                                *vellum-contents*
+
+  1. Requirements ..................................... |vellum-requirements|
+  2. Installation ......................................... |vellum-install|
+  3. Setup ................................................. |vellum-setup|
+  4. Options ............................................. |vellum-options|
+  5. Overrides ......................................... |vellum-overrides|
+  6. LSP ..................................................... |vellum-lsp|
+  7. Commands and updates ................................ |vellum-commands|
+  8. Extras ............................................... |vellum-extras|
+  9. Starter ............................................. |vellum-starter|
+ 10. Versioning ....................................... |vellum-versioning|
+ 11. Troubleshooting .............................. |vellum-troubleshooting|
+ 12. Changelog ......................................... |vellum-changelog|
+
+==============================================================================
+1. REQUIREMENTS                                         *vellum-requirements*
+
+- Neovim 0.12.0 or newer with |vim.pack| and |vim.lsp.config|.
+- Git, because vim.pack clones plugins on first start.
+- The build tools and other programs listed in README.md. Run
+  |:VellumHealth| to see which of them are missing.
+
+==============================================================================
+2. INSTALLATION                                             *vellum-install*
+
+README.md owns installation: add Vellum with vim.pack and call setup() from
+init.lua, or prepend a local checkout to 'runtimepath'. The starter template
+is the shortest path to a working editor:
+
+    https://github.com/vellum-nvim/starter
+
+See |vellum-starter| for the template and its README for the commands.
+
+==============================================================================
+3. SETUP                                                       *vellum-setup*
+
+`require("vellum").setup(opts)` merges the extras named in `opts.extras`,
+merges `opts` into the defaults, applies the leader only when it is unset,
+loads the core modules, and registers the plugin table with vim.pack unless
+Neovim runs with --noplugin or `plugins = false`. Hooks run around those
+steps; `docs/architecture.md` lists the full order.
+
+setup() is idempotent: a second call warns and returns without doing work.
+
+==============================================================================
+4. OPTIONS                                                   *vellum-options*
+
+leader                  Default: " "
+                        The |mapleader| value. Only applied when
+                        g:mapleader is unset; a value set in init.lua wins.
+localleader             Default: ","
+                        The |maplocalleader| value. Same unset-only rule.
+colorscheme             Default: "tokyonight"
+                        Colorscheme applied at startup. The last selection is
+                        cached in `stdpath("data")/colorscheme`.
+preset                  Default: "full"
+                        Plugin and parser preset: "full", "balanced", or
+                        "minimal". See |vellum-presets|.
+extras                  Default: {}
+                        Built-in extras such as "lang.python". Merge before
+                        the user options; see |vellum-extras|.
+startup_dir             Default: "~"
+                        Working directory for Neovide. Ignored outside
+                        Neovide and skipped when the directory is missing.
+max_file_size           Default: 1 MiB
+                        Files larger than this get no treesitter highlighting
+                        or completion.
+auto_chdir              Default: true
+                        Change the working directory to the detected project
+                        root on |BufEnter|.
+chdir_root_pattern      Default: ".git", ".gitignore", "package.json",
+                        "pyproject.toml", ".prettierrc", "tsconfig.json",
+                        "pubspec.yaml", "stylua.toml", ".stylua.toml",
+                        "README.md"
+                        Markers used by the project-root search.
+chdir_exclude_filetype  Default: "NvimTree", "help"
+                        Filetypes excluded from auto-chdir.
+chdir_exclude_buftype   Default: "terminal", "nofile"
+                        Buftypes excluded from auto-chdir.
+treesitter_parsers      Default: the 26 parsers in lua/vellum/config.lua
+                        Parser list passed to nvim-treesitter. An explicit
+                        list wins over a preset and an extra's parsers.
+groups                  Default: b, c, g, h, l, q, s, t, u
+                        which-key group labels.
+plugins                 Extra or overriding plugin sections. A section with
+                        an existing name keeps the default fields and
+                        deep-merges `opts`; set `replace = true` to replace
+                        the whole default section.
+disabled_plugins        Default sections to mark `enabled = false`.
+plugin_overrides        `name -> function(spec)` callbacks that mutate a
+                        built section before vim.pack.add().
+lsp                     Per-server overrides. Maps merge recursively and
+                        arrays are replaced.
+colorschemes            Extra or overriding colorscheme entries.
+keymaps                 Extra or overriding core mappings. `false` removes
+                        a default mapping.
+ft                      Extra FileType callbacks. An existing callback is
+                        composed after the default.
+hooks.before_core       Runs before the core modules load.
+hooks.after_setup       Runs at the end of setup().
+
+Presets ~
+                                                        *vellum-presets*
+full                    Default. The full plugin set and all 26 parsers.
+balanced                Same plugins, 20 common parsers; the starter uses
+                        this.
+minimal                 Core editing, treesitter, telescope, LSP, gitsigns,
+                        and which-key; disables dashboard, transparent,
+                        lualine, nvim-tree, scrollview, winsep, colorizer,
+                        hop, grug-far, neogit, render-markdown, and ufo; uses
+                        a nine-parser list.
+
+An explicit `treesitter_parsers` list wins over the preset. Preset-disabled
+plugins are merged into `disabled_plugins`; re-enable one with
+`plugin_overrides`. An unknown preset warns and falls back to "full".
+
+==============================================================================
+5. OVERRIDES                                               *vellum-overrides*
+
+Same-named `plugins` sections merge with the default section: scalar fields
+override, `opts` deep-merges, and arrays inside `opts` are replaced. A small
+change only needs the fields it touches:
+
+>lua
+    require("vellum").setup({
+        plugins = {
+            ["blink-cmp"] = {
+                opts = { snippets = { preset = "luasnip" } },
+            },
+        },
+    })
+<
+
+Use an `opts` function when the result depends on the defaults. It receives
+`(defaults, config)` and may return the final table; returning nil keeps the
+defaults:
+
+>lua
+    require("vellum").setup({
+        plugins = {
+            ["blink-cmp"] = {
+                opts = function(defaults, config)
+                    defaults.snippets.preset = "luasnip"
+                    return defaults
+                end,
+            },
+        },
+    })
+<
+
+Set `replace = true` on a section to replace the whole default section, and
+`opts = false` to clear its default opts. `plugin_overrides` runs after the
+merge for arbitrary mutation and may return a replacement table:
+
+>lua
+    require("vellum").setup({
+        plugin_overrides = {
+            ["blink-cmp"] = function(spec)
+                spec.opts.snippets.preset = "luasnip"
+            end,
+        },
+    })
+<
+
+The loader supports these section fields: `enabled`, `version`, `main`,
+`opts`, `config`, `dependencies`, `init`, `build`, `lazy`, `event`, `ft`,
+`cmd`, `keys`, and `priority`.
+
+`lazy = true` controls when a plugin is loaded, not whether `vim.pack`
+installs it. The bundled colorschemes are lazy-loaded but installed with the
+rest of the plugin set on the first start, so selecting one does not need a
+network call.
+
+A `config` error marks the plugin as failed, keeps the traceback in
+`state.profile.errors`, and does not abort startup; |:VellumCheck| reports it.
+
+==============================================================================
+6. LSP                                                           *vellum-lsp*
+
+Vellum ships 16 server entries; none is enabled by default. Enable servers
+in setup():
+
+>lua
+    require("vellum").setup({
+        lsp = {
+            ["lua-language-server"] = { enabled = true },
+            pyright = { enabled = true },
+        },
+    })
+<
+
+Each entry may set `enabled`, `setup` (table or function), `formatter`
+(string or list), and `managed_by_plugin`. The built-in entries:
+
+    bash-language-server (shfmt), clangd, css-lsp (prettier),
+    emmet-ls, emmylua_ls (stylua), flutter, gopls (gofumpt),
+    html-lsp (prettier), json-lsp (prettier),
+    lua-language-server (stylua), omnisharp (csharpier),
+    pyright (ruff, ruff_format), rust, texlab (tex_fmt), tinymist,
+    typescript-language-server (prettier)
+
+`flutter` and `rust` are started by flutter-tools and rustaceanvim
+(`managed_by_plugin = true`).
+
+Mason installs the packages for enabled entries on the first start. Vellum
+configures a server before Mason finishes installing it and enables it when
+the install succeeds, so no restart is required.
+
+The `formatter` field also feeds none-ls: an enabled entry's formatter list
+registers its none-ls sources. Those sources are used by `<leader>lf`. Mason
+installs formatter packages for enabled entries.
+
+Server names normally match mason-lspconfig's package names; Vellum maps them
+through mason-lspconfig. A custom name that mason-lspconfig does not know is
+configured with the name itself, provided `setup.cmd` and `setup.filetypes`
+are set. Without them Vellum warns and skips that server.
+
+==============================================================================
+7. COMMANDS AND UPDATES                                  *vellum-commands*
+
+:VellumInfo                                                     *:VellumInfo*
+        Show the Vellum version, Neovim version, paths, plugin counts, LSP
+        state, and startup time.
+
+:VellumConfig                                                 *:VellumConfig*
+        Open the merged config, LSP table, and plugin sections in a Lua
+        buffer. The buffer is read-only; edit your init.lua and restart.
+
+:VellumLsp                                                       *:VellumLsp*
+        List enabled and available LSP servers with their formatters and,
+        when Mason is loaded, their installation state. Enable servers in
+        the `lsp` table passed to setup().
+
+:VellumExtras                                               *:VellumExtras*
+        List the built-in extras, their descriptions, and which ones are
+        enabled by the current `extras` option.
+
+:VellumHealth                                                 *:VellumHealth*
+        Open `:checkhealth vellum`. It reports Neovim, Git, plugin
+        failures, LSP state, and the core prerequisite checks.
+
+:VellumCheck                                                   *:VellumCheck*
+        Load every registered plugin and report failures. Some plugins need
+        another plugin to be loaded first; the check retries failures once.
+        It runs real plugin configurations, so it may install packages or
+        change the UI.
+
+:VellumProfile                                               *:VellumProfile*
+        List loaded, lazy, disabled, and failed plugins. Failed plugins
+        show the first lines of their error.
+
+:VellumUpdate [target]                                       *:VellumUpdate*
+        Update Vellum itself (when it is managed by vim.pack), then the
+        managed plugins. Without a target, open the vim.pack confirmation
+        buffer; writing it applies the changes, and Mason and parser
+        synchronization then run. With a target:
+          all       Vellum and plugins, then Mason and parsers
+          plugins   plugins only
+          mason     Mason packages only
+          parsers   treesitter parsers only
+          sync      Mason and parsers without a plugin update
+        With a bang, plugin updates are applied without the confirmation
+        buffer.
+
+:VellumClean [name ...]                                       *:VellumClean*
+        Preview installed vim.pack plugins that are not part of the
+        configuration and are not active. With names, preview only those
+        plugins. With a bang, remove all previewed plugins after
+        confirmation, or only the named ones.
+
+:VellumColorscheme {name}                              *:VellumColorscheme*
+        Switch and cache a colorscheme. Completion lists the 21 variants.
+
+:VellumTerm [args]                                             *:VellumTerm*
+        Open or toggle a terminal. The first argument is an id, followed by
+        `direction=` (float, vertical, or horizontal) and `size=N`:
+        `:VellumTerm 3 direction=vertical size=50`.
+
+:VellumTokei                                                   *:VellumTokei*
+        Run tokei in a floating window.
+
+:VellumView {command}                                         *:VellumView*
+        Capture command output in `stdpath("data")/vellum-view.txt`.
+
+:VellumYank {command}                                         *:VellumYank*
+        Yank command output to the system clipboard.
+
+:VellumRepeat {command}                                     *:VellumRepeat*
+        Run a command `count` times, for example `:VellumRepeat 3 nohlsearch`.
+        Without a count the command runs once. |v:count1| is not used here
+        because the command accepts an explicit count argument.
+
+:VellumAbout                                                   *:VellumAbout*
+        About dialog.
+
+:LspInfo                                                         *:LspInfo*
+        Open `:checkhealth vim.lsp`.
+
+Updates and rollback ~
+                                                        *vellum-update*
+
+:VellumUpdate and :VellumUpdate! apply plugin updates, then synchronize
+Mason packages and treesitter parsers when requested. Vellum updates itself
+only when it is installed by vim.pack; update a local checkout with `git pull`
+and restart Neovim.
+
+The lockfile `nvim-pack-lock.json` lives in `stdpath("config")` and should be
+committed. To roll back, restore the lockfile, restart, and run
+`:VellumUpdate plugins` so vim.pack checks out the locked revisions.
+
+==============================================================================
+8. EXTRAS                                                     *vellum-extras*
+
+An extra enables an LSP entry (with its formatter), adds parsers, and may
+ship plugin sections, keymaps, groups, or disabled plugins under one name:
+
+>lua
+    require("vellum").setup({
+        extras = { "lang.python", "lang.rust" },
+    })
+<
+
+Built-in extras:
+  lang.bash, lang.c, lang.csharp, lang.flutter, lang.go, lang.lua,
+  lang.python, lang.rust, lang.tex, lang.typescript, lang.typst, lang.web
+
+They ship with Vellum. Extras merge before user `plugins`, `lsp`, `keymaps`,
+and `groups`, so the user's config wins. An explicit `treesitter_parsers` list
+wins over an extra's parsers. `disabled_plugins` from the preset, the extras,
+and the user are combined; use `plugin_overrides` to re-enable a section.
+An unknown extra warns and is skipped. A module that exists but fails to load
+is an error instead of being reported as unknown. |:VellumExtras| lists them.
+
+==============================================================================
+9. STARTER                                                   *vellum-starter*
+
+The starter is a separate repository:
+
+    https://github.com/vellum-nvim/starter
+
+It uses `preset = "balanced"` and keeps personal options, keymaps, plugins,
+and LSP servers in small files. Install and layout instructions live in its
+README and in README.md.
+
+==============================================================================
+10. VERSIONING                                            *vellum-versioning*
+
+The minimum Neovim version is declared in `lua/vellum/version.lua` and
+checked by |:VellumHealth|. Versioning, deprecation, and platform policy live
+in `docs/compatibility.md`; release notes live in `CHANGELOG.md`.
+
+Pin Vellum with a version range in vim.pack.add() and commit
+`nvim-pack-lock.json`; see |vellum-update| for the rollback procedure.
+
+==============================================================================
+11. TROUBLESHOOTING                                 *vellum-troubleshooting*
+
+Start with |:VellumInfo|, then |:VellumCheck|, then |:VellumHealth|.
+
+- A plugin fails to load: |:VellumCheck| shows the traceback, and
+  |:VellumProfile| lists the failed plugin. Fix the section with
+  `plugin_overrides` or disable it with `disabled_plugins`.
+- `:VellumProfile`, `:VellumUpdate`, `:VellumCheck`, and `:VellumClean` are
+  missing: Vellum is running with --noplugin or `plugins = false`; those
+  commands are registered only when the plugin loader runs.
+- No completion or diagnostics: no LSP server is enabled by default. Run
+  |:VellumLsp|, enable one in the `lsp` table, and restart once. Mason
+  installs it on that start and Vellum enables it when the install finishes.
+- An update leaves old plugins on disk: run |:VellumClean| to preview them,
+  then `:VellumClean!` to remove them.
+- A local checkout does not appear in |:VellumUpdate|: it is not managed by
+  vim.pack; run `git pull` and restart Neovim.
+- `disabled_plugins`, `plugin_overrides`, or a custom `lsp` name that does
+  not match a known name produce a startup warning instead of failing
+  silently.
+
+Notes ~
+                                                           *vellum-notes*
+
+- With --noplugin (or `plugins = false`), plugins are not loaded or
+  registered, but the core editor behavior, |:VellumInfo|, and
+  |:VellumHealth| remain available.
+- Blink uses the `default` snippet preset. A consumer that adds LuaSnip
+  should override `blink-cmp` as shown in |vellum-overrides|.
+- render-markdown renders Markdown in the buffer with WikiLink rendering
+  enabled. If you use obsidian.nvim, disable its UI
+  (`ui = { enable = false }`) so the two renderers do not compete.
+
+==============================================================================
+12. CHANGELOG                                               *vellum-changelog*
+
+See CHANGELOG.md in the repository root for release notes. The running
+version is declared in `lua/vellum/version.lua` and shown by |:VellumInfo|.
+
+vim:tw=78:ts=8:noet:ft=help:norl:
