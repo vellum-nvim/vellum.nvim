@@ -18,6 +18,7 @@ assert(vim.fn.exists(":VellumProfile") == 0, "VellumProfile should not exist wit
 assert(vim.fn.exists(":VellumUpdate") == 0, "VellumUpdate should not exist without plugins")
 assert(vim.fn.exists(":VellumCheck") == 0, "VellumCheck should not exist without plugins")
 assert(vim.fn.exists(":VellumClean") == 0, "VellumClean should not exist without plugins")
+assert(vim.fn.exists(":VellumBuild") == 0, "VellumBuild should not exist without plugins")
 assert(require("vellum.version").version == "0.1.0", "version metadata is missing")
 assert(require("vellum.version").repository == "https://github.com/vellum-nvim/vellum.nvim", "repository URL is stale")
 assert(#require("vellum.info").lines() > 0, "VellumInfo has no content")

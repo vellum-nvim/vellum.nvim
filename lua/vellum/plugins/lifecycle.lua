@@ -350,6 +350,30 @@ end, {
     end,
 })
 
+vim.api.nvim_create_user_command("VellumBuild", function(args)
+    local pack = require("vellum.plugins.pack")
+    local names = args.fargs
+    if #names == 0 then
+        names = pack.build_names()
+        if #names == 0 then
+            vim.notify("Vellum: no enabled plugin declares a build step", vim.log.levels.WARN)
+            return
+        end
+    end
+
+    for _, name in ipairs(names) do
+        local ok, err = pack.build(name)
+        if not ok and err ~= nil then
+            vim.notify("Vellum: " .. err, vim.log.levels.WARN)
+        end
+    end
+end, {
+    nargs = "*",
+    complete = function()
+        return require("vellum.plugins.pack").build_names()
+    end,
+})
+
 vim.api.nvim_create_user_command("VellumClean", function(args)
     local orphans = M.orphans()
 

@@ -269,7 +269,16 @@ are set. Without them Vellum warns and skips that server.
           parsers   treesitter parsers only
           sync      Mason and parsers without a plugin update
         With a bang, plugin updates are applied without the confirmation
-        buffer.
+        buffer. Plugins whose files changed run their build step after the
+        update.
+
+:VellumBuild [name ...]                                       *:VellumBuild*
+        Run the build step of the named plugin sections, or of every
+        enabled section that declares one. Builds run automatically after
+        an install or update; use this after adding a build tool or to
+        rebuild Blink's native fuzzy matcher: `:VellumBuild blink-cmp`.
+        Restart Neovim if the plugin was already loaded. A build may block
+        the editor until it finishes.
 
 :VellumClean [name ...]                                       *:VellumClean*
         Preview installed vim.pack plugins that are not part of the
@@ -309,9 +318,10 @@ Updates and rollback ~
                                                         *vellum-update*
 
 :VellumUpdate and :VellumUpdate! apply plugin updates, then synchronize
-Mason packages and treesitter parsers when requested. Vellum updates itself
-only when it is installed by vim.pack; update a local checkout with `git pull`
-and restart Neovim.
+Mason packages and treesitter parsers when requested. Plugins whose files
+changed run their build step. |:VellumBuild| reruns a build on demand.
+Vellum updates itself only when it is installed by vim.pack; update a local
+checkout with `git pull` and restart Neovim.
 
 The lockfile `nvim-pack-lock.json` lives in `stdpath("config")` and should be
 committed. To roll back, restore the lockfile, restart, and run
@@ -369,9 +379,10 @@ Start with |:VellumInfo|, then |:VellumCheck|, then |:VellumHealth|.
 - A plugin fails to load: |:VellumCheck| shows the traceback, and
   |:VellumProfile| lists the failed plugin. Fix the section with
   `plugin_overrides` or disable it with `disabled_plugins`.
-- `:VellumProfile`, `:VellumUpdate`, `:VellumCheck`, and `:VellumClean` are
-  missing: Vellum is running with --noplugin or `plugins = false`; those
-  commands are registered only when the plugin loader runs.
+- `:VellumProfile`, `:VellumUpdate`, `:VellumBuild`, `:VellumCheck`, and
+  `:VellumClean` are missing: Vellum is running with --noplugin or
+  `plugins = false`; those commands are registered only when the plugin
+  loader runs.
 - No completion or diagnostics: no LSP server is enabled by default. Run
   |:VellumLsp|, enable one in the `lsp` table, and restart once. Mason
   installs it on that start and Vellum enables it when the install finishes.

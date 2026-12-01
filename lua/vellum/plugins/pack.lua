@@ -5,10 +5,8 @@ local priorities = {}
 local config = require("vellum.config")
 local opts_resolver = require("vellum.plugins.opts")
 local state = require("vellum.state")
-local is_vscode = require("vellum.core.utils").is_vscode
-
----@type table<string, any>
-local pack_changed_autocmd = {}
+local utils = require("vellum.core.utils")
+local is_vscode = utils.is_vscode
 
 --- Plugin sections keyed by their internal name. `state.plugins` only holds
 --- top-level sections; dependencies are kept here so they never leak into
@@ -112,12 +110,6 @@ local function packadd(plugin, is_dependency, name)
         priorities[key] = plugin.priority or 100
     end
 
-    if plugin.build ~= nil then
-        if type(plugin.build) == "function" or type(plugin.build) == "string" then
-            pack_changed_autocmd[pack_name] = true
-        end
-    end
-
     if type(plugin.dependencies) == "table" then
         for _, dependency in ipairs(plugin.dependencies) do
             if type(dependency) == "string" then
@@ -158,6 +150,68 @@ local function packadd_all_dependencies(source)
     end
 end
 
+---@param pack_name string
+---@return string|nil
+local function installed_path(pack_name)
+    local ok, plugins = pcall(vim.pack.get)
+    if not ok then
+        return nil
+    end
+    for _, plugin in ipairs(plugins) do
+        if plugin.spec.name == pack_name then
+            return plugin.path
+        end
+    end
+    return nil
+end
+
+--- Run a section's build step. Builds run after a plugin is installed or
+--- updated and on demand through `:VellumBuild`.
+---@param name string
+---@param plugin table
+---@param path string
+---@return boolean ok
+---@return string|nil err
+local function run_build(name, plugin, path)
+    local build = plugin.build
+    if build == nil then
+        return false, ("%s has no build step"):format(name)
+    end
+
+    vim.notify(("Vellum: running build for %s"):format(name), vim.log.levels.INFO)
+
+    if type(build) == "string" then
+        if vim.startswith(build, ":") then
+            local ok, err = pcall(vim.cmd, build)
+            if not ok then
+                return false, ("build failed for %s: %s"):format(name, err)
+            end
+            return true
+        end
+
+        local shell = utils.is_windows and { "cmd", "/c", build } or { "bash", "-c", build }
+        vim.system(shell, { cwd = path, text = true }, function(out)
+            if out.code == 0 then
+                return
+            end
+            vim.schedule(function()
+                local detail = vim.trim(out.stderr or "")
+                if detail == "" then
+                    detail = ("exit code %d"):format(out.code)
+                end
+                vim.notify(("Vellum: build failed for %s: %s"):format(name, detail), vim.log.levels.WARN)
+            end)
+        end)
+        return true
+    end
+
+    local ok, err = pcall(build)
+    if not ok then
+        return false, ("build failed for %s: %s"):format(name, err)
+    end
+    return true
+end
+
 -- Sort section names so the order of `init()` and immediately loaded plugins
 -- does not depend on Lua's hash order.
 local section_names = vim.tbl_keys(state.plugins)
@@ -196,54 +250,30 @@ local augroup = vim.api.nvim_create_augroup("VellumPack", { clear = true })
 vim.api.nvim_create_autocmd("PackChanged", {
     group = augroup,
     callback = function(ev)
-        local name = ev.data.spec.name
-        if not (ev.data.kind == "update" or ev.data.kind == "install") or pack_changed_autocmd[name] == nil then
+        if ev.data.kind ~= "update" and ev.data.kind ~= "install" then
             return
         end
 
-        local plugin = sources[ev.data.spec.data.pretty_name]
-        if plugin == nil then
+        local pretty_name = ev.data.spec.data.pretty_name
+        if pretty_name == nil then
             return
         end
-        local callback
-        if type(plugin.build) == "string" then
-            if vim.startswith(plugin.build, ":") then
-                callback = function()
-                    vim.cmd(plugin.build)
-                end
-            else
-                callback = function()
-                    local shell
-                    if require("vellum.core.utils").is_windows then
-                        shell = { "cmd", "/c", plugin.build }
-                    else
-                        shell = { "bash", "-c", plugin.build }
-                    end
-                    vim.system(shell, { cwd = ev.data.path, text = true }, function(out)
-                        if out.code ~= 0 then
-                            vim.schedule(function()
-                                vim.notify(
-                                    "Build failed for " .. name .. ": " .. (out.stderr or ""),
-                                    vim.log.levels.WARN
-                                )
-                            end)
-                        end
-                    end)
-                end
-            end
-        else
-            callback = plugin.build
+
+        local plugin = sources[pretty_name]
+        if plugin == nil or plugin.build == nil then
+            return
         end
 
+        local name = ev.data.spec.name or pretty_name
         packadd_all_dependencies(plugin)
         if not ev.data.active then
-            packadd_once(name)
+            packadd_once(get_spec_name(plugin[1]))
         end
 
         vim.schedule(function()
-            vim.notify("Running build script for " .. name)
-            if type(callback) == "function" then
-                callback()
+            local ok, err = run_build(name, plugin, ev.data.path)
+            if not ok and err ~= nil then
+                vim.notify("Vellum: " .. err, vim.log.levels.WARN)
             end
         end)
     end,
@@ -300,6 +330,46 @@ end
 ---@return boolean
 function M.is_registered(name)
     return load_functions[name] ~= nil
+end
+
+--- Sections that declare a build step, in sorted order.
+---@return string[]
+function M.build_names()
+    local names = {}
+    for name, plugin in pairs(state.plugins) do
+        if plugin.build ~= nil and is_enabled(plugin) then
+            names[#names + 1] = name
+        end
+    end
+    table.sort(names)
+    return names
+end
+
+--- Run one section's build step on demand, mirroring `:Lazy build`.
+---@param name string
+---@return boolean ok
+---@return string|nil err
+function M.build(name)
+    local plugin = state.plugins[name]
+    if plugin == nil then
+        return false, ("unknown plugin %q"):format(name)
+    end
+    if not is_enabled(plugin) then
+        return false, ("%s is disabled"):format(name)
+    end
+    if plugin.build == nil then
+        return false, ("%s has no build step"):format(name)
+    end
+
+    local pack_name = get_spec_name(plugin[1])
+    local path = installed_path(pack_name)
+    if path == nil then
+        return false, ("%s is not installed"):format(name)
+    end
+
+    packadd_all_dependencies(plugin)
+    packadd_once(pack_name)
+    return run_build(name, plugin, path)
 end
 
 local function source_after_plugin(path)

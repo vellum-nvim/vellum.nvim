@@ -60,7 +60,7 @@ Presets live in `config.presets` and contribute a parser list, a disabled-plugin
 - The load callback records colorscheme names found under the plugin's `colors/` directory, returns immediately for dependency specs, and otherwise defines the real load function: `packadd` the dependencies once, `packadd` the plugin, source its `after/plugin` files, resolve `opts`, then run `config(opts)` or `require(main).setup(opts)` when the detected module exposes `setup`. It finishes by firing `User VellumAfter <section>` and marking the plugin loaded.
 - A section loads immediately when it has no `lazy`, `event`, `ft`, `cmd`, or `keys` field, when `lazy = false`, or when a `lazy` function returns false.
 - Otherwise the loader registers triggers: `event` values become one-shot autocommands (with `User` handling for `VellumLoad`, `VellumAfter`, and `VeryLazy`), `ft` values become `FileType` autocommands, `keys` installs a mapping that loads the plugin and replays the key, and `cmd` installs a proxy user command that loads the plugin and then re-runs the original command.
-- Sections with a `build` field are registered for `PackChanged` install and update events.
+- Sections with a `build` field are handled on `PackChanged` install and update events. `:VellumBuild` loads a section's dependencies and plugin, then runs its build step on demand.
 - Load failures are caught with `xpcall`, stored in `state.profile.errors`, and do not abort the remaining plugins.
 - `VimEnter` records the startup time and fires `User VeryLazy`. The startup colorscheme waits for `VellumAfter transparent` (or `VeryLazy` when transparent is disabled or VS Code is active), restores the cached choice from `stdpath("data")/colorscheme`, and then fires the `VellumLoad` group only after a named, non-dashboard buffer is current.
 
@@ -96,6 +96,6 @@ The supported extension points are the `setup()` tables (`plugins`, `lsp`, `extr
 
 ## Tests
 
-Tests are self-contained headless files: each `tests/<name>.lua` prepends the repository to `runtimepath`, calls `setup()` with its own options, asserts, and calls `qa!` on success. The files cover the smoke surface, leader preservation, section merging, presets, explicit parser lists, extras fixtures, built-in extras, health, and runtime behavior (setup retry, `:VellumRepeat`, `utils.system`, dependency counts, and the config snapshot). `tests/fixtures/` provides a fake extra tree for the extras test.
+Tests are self-contained headless files: each `tests/<name>.lua` prepends the repository to `runtimepath`, calls `setup()` with its own options, asserts, and calls `qa!` on success. The files cover the smoke surface, leader preservation, section merging, presets, explicit parser lists, extras fixtures, built-in extras, health, build targets and command registration, and runtime behavior (setup retry, `:VellumRepeat`, `utils.system`, dependency counts, and the config snapshot). `tests/fixtures/` provides a fake extra tree for the extras test.
 
 `tests/run.sh` discovers every `tests/*.lua`, runs each in a fresh Neovim process with `-u NONE`, and adds `-c "cq"` so a failed assertion makes Neovim exit non-zero. Each test is isolated because `setup()` can only run once per session and `config`, `state`, options, autocmds, and `runtimepath` are process-global. `CONTRIBUTING.md` lists the commands.

@@ -1,5 +1,6 @@
 :LspInfo	vellum.txt	/*:LspInfo*
 :VellumAbout	vellum.txt	/*:VellumAbout*
+:VellumBuild	vellum.txt	/*:VellumBuild*
 :VellumCheck	vellum.txt	/*:VellumCheck*
 :VellumClean	vellum.txt	/*:VellumClean*
 :VellumColorscheme	vellum.txt	/*:VellumColorscheme*
