@@ -178,13 +178,13 @@ function M.sync_mason()
     local packages = {}
     for name, spec in pairs(state.lsp) do
         if type(spec) == "table" and spec.enabled == true then
-            packages[name] = true
+            packages[mason_package_name(name)] = true
             local formatters = spec.formatter
             if type(formatters) == "string" then
                 formatters = { formatters }
             end
             for _, formatter in ipairs(formatters or {}) do
-                packages[formatter] = true
+                packages[mason_package_name(formatter)] = true
             end
         end
     end
@@ -197,18 +197,14 @@ function M.sync_mason()
 
     local missing = {}
     for package in pairs(packages) do
-        local package_name = mason_package_name(package)
-        if not installed_set[package_name] then
-            local package_ok, handle = pcall(registry.get_package, package_name)
+        if not installed_set[package] then
+            local package_ok, handle = pcall(registry.get_package, package)
             if package_ok then
                 local install_ok, install_err = pcall(handle.install, handle)
                 if install_ok then
-                    missing[#missing + 1] = package_name
+                    missing[#missing + 1] = package
                 else
-                    vim.notify(
-                        ("Vellum: could not install %s: %s"):format(package_name, install_err),
-                        vim.log.levels.WARN
-                    )
+                    vim.notify(("Vellum: could not install %s: %s"):format(package, install_err), vim.log.levels.WARN)
                 end
             end
         end

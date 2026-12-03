@@ -127,6 +127,7 @@ sections.mason = {
         local mappings = require("mason-lspconfig").get_mappings().package_to_lspconfig
         local configured = {}
         local enabled = {}
+        local requested_formatters = {}
 
         ---@param lsp_name string
         local function enable(lsp_name)
@@ -229,7 +230,11 @@ sections.mason = {
                     formatters = { formatters }
                 end
                 for _, formatter in ipairs(formatters or {}) do
-                    install(formatter)
+                    local package = package_name(formatter)
+                    if not requested_formatters[package] then
+                        requested_formatters[package] = true
+                        install(formatter)
+                    end
                 end
 
                 local lsp_name = configure(name, server)

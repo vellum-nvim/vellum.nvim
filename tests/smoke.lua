@@ -47,6 +47,7 @@ assert(state.lsp.pyright.enabled == nil, "LSP servers should be disabled by defa
 assert(#vim.tbl_keys(state.colorschemes) > 0, "colorschemes are missing")
 
 local config = require("vellum.config")
+assert(config.mason_aliases.ruff_format == "ruff", "ruff_format should resolve to the ruff Mason package")
 local defaults = {
     demo = {
         "owner/demo",

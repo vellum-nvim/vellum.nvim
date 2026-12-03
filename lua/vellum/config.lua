@@ -22,6 +22,7 @@ local config = {
     chdir_root_pattern = vim.deepcopy(default_chdir_root_pattern),
     _default_chdir_root_pattern = default_chdir_root_pattern,
     mason_aliases = {
+        ruff_format = "ruff",
         tex_fmt = "tex-fmt",
     },
     chdir_exclude_filetype = { "NvimTree", "help" },

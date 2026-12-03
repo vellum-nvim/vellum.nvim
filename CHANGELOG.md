@@ -15,3 +15,7 @@ All notable changes to Vellum are documented here. The format follows [Keep a Ch
 - Build failures are reported as warnings instead of aborting the `PackChanged` handler.
 - `:checkhealth vellum` reports whether Blink's native fuzzy matcher is built.
 - `:VellumUpdate` notifies you when the vim.pack report opens: `:write` applies it and `:quit` cancels.
+
+### Fixed
+
+- `ruff_format` now resolves to the `ruff` Mason package instead of producing a registry lookup error.
