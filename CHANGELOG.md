@@ -19,3 +19,4 @@ All notable changes to Vellum are documented here. The format follows [Keep a Ch
 ### Fixed
 
 - `ruff_format` now resolves to the `ruff` Mason package instead of producing a registry lookup error.
+- Floating windows now center on the whole editor instead of the current window and account for the border; terminal floats reuse the same helper.

@@ -74,5 +74,42 @@ local snapshot = require("vellum.config_view").snapshot()
 assert(snapshot.plugins.__internal == nil, "config_view leaked an internal plugin key")
 state.plugins.__internal = nil
 
+-- centered_float is centered on the whole editor, not the current window.
+local float_width = math.min(40, vim.o.columns - 2)
+local float_height = math.min(10, vim.o.lines - 2)
+local float_buf = vim.api.nvim_create_buf(false, true)
+local float_win = utils.centered_float({
+    buf = float_buf,
+    width = float_width,
+    height = float_height,
+    title = "test",
+})
+local float_config = vim.api.nvim_win_get_config(float_win)
+assert(float_config.relative == "editor", "centered_float is not editor-relative")
+assert(
+    float_config.col == math.floor((vim.o.columns - float_width - 2) / 2),
+    "centered_float is not horizontally centered"
+)
+assert(
+    float_config.row == math.floor((vim.o.lines - float_height - 2) / 2),
+    "centered_float is not vertically centered"
+)
+vim.api.nvim_win_close(float_win, true)
+
+-- The terminal float uses the same helper without the popup title or footer.
+local plain_win = utils.centered_float({
+    buf = float_buf,
+    width = float_width,
+    height = float_height,
+    style = "minimal",
+    footer = false,
+})
+local plain_config = vim.api.nvim_win_get_config(plain_win)
+assert(plain_config.title == nil, "centered_float added a title without one")
+assert(plain_config.footer == nil, "centered_float added a footer when footer = false")
+vim.api.nvim_win_close(plain_win, true)
+
+vim.api.nvim_buf_delete(float_buf, { force = true })
+
 print("vellum runtime ok")
 vim.cmd("qa!")

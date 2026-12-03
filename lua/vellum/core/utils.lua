@@ -71,28 +71,52 @@ utils.config_window = function(win, buf)
     vim.api.nvim_set_option_value("fillchars", "eob: ", { win = win })
 end
 
----@param opts { buf: integer, width: integer, height: integer, title: string, row: integer? }
+---@class VellumFloatOpts
+---@field buf integer
+---@field width integer
+---@field height integer
+---@field title? string
+---@field row? integer
+---@field style? string
+---@field footer? string|false
+
+---@param opts VellumFloatOpts
 ---@return integer
 utils.centered_float = function(opts)
-    local screen_width = vim.fn.winwidth(0)
-    local screen_height = vim.fn.winheight(0)
+    local screen_width = vim.o.columns
+    local screen_height = vim.o.lines
     local width = math.max(1, math.min(opts.width, screen_width - 2))
     local height = math.max(1, math.min(opts.height, screen_height - 2))
-    local left = math.max(0, math.floor((screen_width - width) / 2))
-    local row = opts.row or math.max(0, math.floor((screen_height - height) / 2))
+    -- The border adds one cell on each side; remove it before centering.
+    local col = math.max(0, math.floor((screen_width - width - 2) / 2))
+    local row = opts.row or math.max(0, math.floor((screen_height - height - 2) / 2))
 
-    return vim.api.nvim_open_win(opts.buf, true, {
-        relative = "win",
+    local win_config = {
+        relative = "editor",
+        style = opts.style,
         width = width,
         height = height,
         row = row,
-        col = left,
+        col = col,
         border = "rounded",
-        title = opts.title,
-        title_pos = "center",
-        footer = "Press q to close window",
-        footer_pos = "center",
-    })
+    }
+
+    if opts.title then
+        win_config.title = opts.title
+        win_config.title_pos = "center"
+    end
+
+    local footer = opts.footer
+    if footer == nil then
+        footer = "Press q to close window"
+    end
+
+    if footer then
+        win_config.footer = footer
+        win_config.footer_pos = "center"
+    end
+
+    return vim.api.nvim_open_win(opts.buf, true, win_config)
 end
 
 ---@param t table
