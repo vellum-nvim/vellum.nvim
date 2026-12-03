@@ -259,7 +259,10 @@ are set. Without them Vellum warns and skips that server.
 
 :VellumProfile                                               *:VellumProfile*
         List loaded, lazy, disabled, and failed plugins. Failed plugins
-        show the first lines of their error.
+        show the first lines of their error. The window opens immediately;
+        update ages are cached in `stdpath("cache")/vellum/profile.json`, and
+        only repositories whose git metadata changed are rescanned.
+        Press `r` to refresh all ages.
 
 :VellumUpdate [target]                                       *:VellumUpdate*
         Update Vellum itself (when it is managed by vim.pack), then the

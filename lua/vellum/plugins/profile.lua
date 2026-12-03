@@ -1,38 +1,150 @@
 local state = require("vellum.state")
 local utils = require("vellum.core.utils")
 
----@return { name: string, path: string }[]
-local function installed_plugins()
-    local result = {}
-    local ok, plugins = pcall(vim.pack.get)
-    if ok then
-        for _, plugin in ipairs(plugins) do
-            local path = plugin.path
-            if path ~= nil and vim.uv.fs_stat(path) then
-                result[#result + 1] = { name = plugin.spec.name, path = path }
-            end
-        end
-    else
-        local plugins_path = vim.fs.joinpath(vim.fn.stdpath("data"), "site", "pack", "core", "opt")
-        local dir = vim.uv.fs_scandir(plugins_path)
-        if dir == nil then
-            return result
-        end
+local CACHE_VERSION = 1
+local FAILURE_TTL = 86400
+local MAX_JOBS = 4
+local RENDER_DELAY_MS = 50
+local SCAN_DELAY_MS = 50
+local GIT_TIMEOUT_MS = 10000
 
-        while true do
-            local item, item_type = vim.uv.fs_scandir_next(dir)
-            if item == nil then
-                break
+local function cache_path()
+    return vim.fs.joinpath(vim.fn.stdpath("cache"), "vellum", "profile.json")
+end
+
+local function load_cache()
+    local ok, lines = pcall(vim.fn.readfile, cache_path())
+    if not ok then
+        return { version = CACHE_VERSION, plugins = {} }
+    end
+
+    local decoded_ok, data = pcall(vim.json.decode, table.concat(lines, "\n"))
+    if not decoded_ok or type(data) ~= "table" or data.version ~= CACHE_VERSION or type(data.plugins) ~= "table" then
+        return { version = CACHE_VERSION, plugins = {} }
+    end
+
+    for path, entry in pairs(data.plugins) do
+        if type(entry) ~= "table" then
+            data.plugins[path] = nil
+        else
+            if type(entry.stamp) ~= "string" then
+                entry.stamp = nil
             end
-            if item_type == "directory" and item ~= "readme" then
-                result[#result + 1] = { name = item, path = vim.fs.joinpath(plugins_path, item) }
+            if type(entry.date) ~= "string" then
+                entry.date = nil
+            end
+            if type(entry.checked_at) ~= "number" then
+                entry.checked_at = nil
             end
         end
     end
 
-    table.sort(result, function(a, b)
-        return a.name < b.name
-    end)
+    return data
+end
+
+local function save_cache(cache)
+    local encoded_ok, encoded = pcall(vim.json.encode, cache)
+    if not encoded_ok then
+        return false
+    end
+
+    local path = cache_path()
+    pcall(vim.fn.mkdir, vim.fs.dirname(path), "p")
+    local ok, result = pcall(vim.fn.writefile, { encoded }, path)
+
+    return ok and result == 0
+end
+
+local function resolve_gitdir(plugin_path)
+    local dotgit = vim.fs.joinpath(plugin_path, ".git")
+    local stat = vim.uv.fs_stat(dotgit)
+    if stat == nil then
+        return nil
+    end
+
+    if stat.type == "directory" then
+        return vim.fs.normalize(dotgit)
+    end
+
+    local ok, lines = pcall(vim.fn.readfile, dotgit)
+    local line = ok and lines[1] or nil
+    local target = line and line:match("^gitdir:%s*(.+)$")
+    if target == nil then
+        return nil
+    end
+
+    target = vim.trim(target)
+    if target == "" then
+        return nil
+    end
+
+    if target:match("^[/\\]") or target:match("^%a:[/\\]") then
+        return vim.fs.normalize(target)
+    end
+
+    return vim.fs.normalize(vim.fs.joinpath(plugin_path, target))
+end
+
+local function git_stamp(gitdir)
+    if gitdir == nil then
+        return nil
+    end
+
+    local reflog = vim.uv.fs_stat(vim.fs.joinpath(gitdir, "logs", "HEAD"))
+    if reflog ~= nil and type(reflog.mtime) == "table" then
+        return string.format("log:%d:%d", reflog.mtime.sec, reflog.mtime.nsec or 0)
+    end
+
+    local head = vim.uv.fs_stat(vim.fs.joinpath(gitdir, "HEAD"))
+    if head ~= nil and type(head.mtime) == "table" then
+        return string.format("head:%d:%d", head.mtime.sec, head.mtime.nsec or 0)
+    end
+
+    return nil
+end
+
+local function days_since(date)
+    if type(date) ~= "string" then
+        return nil
+    end
+
+    local year, month, day = date:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
+    if year == nil then
+        return nil
+    end
+
+    local last_update_timestamp = os.time({
+        year = tonumber(year),
+        month = tonumber(month),
+        day = tonumber(day),
+        hour = 12,
+    })
+    if last_update_timestamp == nil then
+        return nil
+    end
+
+    return math.max(0, math.floor((os.time() - last_update_timestamp) / 86400))
+end
+
+---@return table<string, string>
+local function installed_paths()
+    local result = {}
+    local plugins_path = vim.fs.joinpath(vim.fn.stdpath("data"), "site", "pack", "core", "opt")
+    local dir = vim.uv.fs_scandir(plugins_path)
+    if dir == nil then
+        return result
+    end
+
+    while true do
+        local item, item_type = vim.uv.fs_scandir_next(dir)
+        if item == nil then
+            break
+        end
+        if item_type == "directory" and item ~= "readme" then
+            result[item] = vim.fs.normalize(vim.fs.joinpath(plugins_path, item))
+        end
+    end
+
     return result
 end
 
@@ -40,25 +152,52 @@ local function profile()
     local buf = vim.api.nvim_create_buf(false, true)
     local ns_id = vim.api.nvim_create_namespace("vellum-profile")
     local render_pending = false
+    local pending = {}
+    local scanning = false
+    local wanted = {}
+    local paths = {}
+    local cache = { version = CACHE_VERSION, plugins = {} }
 
-    local function create_window()
-        local win = utils.centered_float({
-            buf = buf,
-            width = 90,
-            height = math.floor(vim.fn.winheight(0) * 0.75),
-            row = 8,
-            title = "Vellum Startup Profile",
-        })
+    local dependencies = state.profile.dependencies or {}
+    for plugin, plugin_state in pairs(state.profile.plugins) do
+        if not dependencies[plugin] and plugin_state ~= "disabled" and plugin_state ~= "failed" then
+            wanted[plugin] = true
+        end
+    end
 
-        utils.config_window(win, buf)
+    if next(wanted) ~= nil then
+        paths = installed_paths()
+        cache = load_cache()
+    end
 
-        vim.api.nvim_create_autocmd("WinClosed", {
-            once = true,
-            pattern = tostring(win),
-            callback = function()
-                pcall(vim.cmd, "bdelete " .. buf)
-            end,
-        })
+    state.profile.plugins_state = {}
+    for plugin in pairs(wanted) do
+        local path = paths[plugin]
+        local entry = path and cache.plugins[path]
+        if entry and entry.date then
+            local stale_days = days_since(entry.date)
+            if stale_days ~= nil then
+                state.profile.plugins_state[plugin] = stale_days
+            end
+        end
+    end
+
+    local function stale_state(plugin)
+        local stale_days = state.profile.plugins_state[plugin]
+        if stale_days == nil then
+            if pending[plugin] then
+                return { "    checking...", hl = "RainbowDelimiterCyan" }
+            end
+            return nil
+        end
+
+        local hl = "RainbowDelimiterCyan"
+        if stale_days > 30 and stale_days <= 365 then
+            hl = "RainbowDelimiterYellow"
+        elseif stale_days > 365 then
+            hl = "RainbowDelimiterRed"
+        end
+        return { "    last updated " .. stale_days .. " days ago", hl = hl }
     end
 
     local function modify_buf()
@@ -66,7 +205,6 @@ local function profile()
             return
         end
 
-        local dependencies = state.profile.dependencies or {}
         local total_plugins = 0
         local loaded_plugins = {}
         local not_loaded_plugins = {}
@@ -104,21 +242,6 @@ local function profile()
             "",
             { "Plugins loaded ", { "(" .. tostring(#loaded_plugins) .. ")", hl = "RainbowDelimiterCyan" } },
         }
-
-        local function stale_state(plugin)
-            local stale_days = state.profile.plugins_state[plugin]
-            if stale_days == nil then
-                return nil
-            end
-
-            local hl = "RainbowDelimiterCyan"
-            if stale_days > 30 and stale_days <= 365 then
-                hl = "RainbowDelimiterYellow"
-            elseif stale_days > 365 then
-                hl = "RainbowDelimiterRed"
-            end
-            return { "    last updated " .. stale_days .. " days ago", hl = hl }
-        end
 
         for _, plugin in ipairs(loaded_plugins) do
             local trigger_display
@@ -223,55 +346,174 @@ local function profile()
             return
         end
         render_pending = true
-        vim.schedule(function()
+        vim.defer_fn(function()
             render_pending = false
             modify_buf()
-        end)
+        end, RENDER_DELAY_MS)
     end
 
-    state.profile.plugins_state = {}
+    local function collect_jobs(force)
+        local jobs = {}
+        local now = os.time()
+        for plugin in pairs(wanted) do
+            local path = paths[plugin]
+            if path ~= nil then
+                local gitdir = resolve_gitdir(path)
+                if gitdir ~= nil then
+                    local stamp = git_stamp(gitdir) or "none"
+                    local entry = cache.plugins[path]
+                    local fresh = false
+                    if entry ~= nil and entry.stamp == stamp then
+                        if entry.date ~= nil and days_since(entry.date) ~= nil then
+                            fresh = true
+                        elseif
+                            entry.date == nil
+                            and entry.checked_at ~= nil
+                            and now - entry.checked_at < FAILURE_TTL
+                        then
+                            fresh = true
+                        end
+                    end
+
+                    if force or not fresh then
+                        pending[plugin] = true
+                        jobs[#jobs + 1] = { name = plugin, path = path, stamp = stamp }
+                    end
+                end
+            end
+        end
+        return jobs
+    end
+
+    local function save_profile_cache()
+        local data = { version = CACHE_VERSION, plugins = {} }
+        for plugin in pairs(wanted) do
+            local path = paths[plugin]
+            if path ~= nil and cache.plugins[path] ~= nil then
+                data.plugins[path] = cache.plugins[path]
+            end
+        end
+        save_cache(data)
+    end
+
+    local function run_jobs(jobs)
+        local scan = { jobs = jobs, active = 0, finished = false }
+
+        local function finish()
+            if scan.finished then
+                return
+            end
+            scan.finished = true
+            scanning = false
+            save_profile_cache()
+            queue_render()
+        end
+
+        local pump
+
+        local function finish_job(job, date)
+            pending[job.name] = nil
+            local entry = { stamp = job.stamp, checked_at = os.time() }
+            if date ~= nil then
+                entry.date = date
+                local stale_days = days_since(date)
+                if stale_days ~= nil then
+                    state.profile.plugins_state[job.name] = stale_days
+                end
+            end
+            cache.plugins[job.path] = entry
+            scan.active = scan.active - 1
+            queue_render()
+            pump()
+        end
+
+        pump = function()
+            while scan.active < MAX_JOBS and #scan.jobs > 0 do
+                local job = table.remove(scan.jobs, 1)
+                scan.active = scan.active + 1
+                local ok = pcall(vim.system, {
+                    "git",
+                    "log",
+                    "-1",
+                    "--format=%cd",
+                    "--date=short",
+                }, {
+                    cwd = job.path,
+                    text = true,
+                    timeout = GIT_TIMEOUT_MS,
+                }, function(obj)
+                    vim.schedule(function()
+                        local date
+                        if obj ~= nil and obj.code == 0 then
+                            local value = vim.trim(obj.stdout or "")
+                            date = value:match("^%d%d%d%d%-%d%d%-%d%d$")
+                        end
+                        finish_job(job, date)
+                    end)
+                end)
+
+                if not ok then
+                    finish_job(job, nil)
+                end
+            end
+
+            if scan.active == 0 and #scan.jobs == 0 then
+                finish()
+            end
+        end
+
+        pump()
+    end
+
+    local function start_scan(jobs)
+        if scanning or #jobs == 0 then
+            return
+        end
+
+        scanning = true
+        queue_render()
+        vim.defer_fn(function()
+            if not vim.api.nvim_buf_is_valid(buf) then
+                scanning = false
+                return
+            end
+            run_jobs(jobs)
+        end, SCAN_DELAY_MS)
+    end
+
+    local function create_window()
+        local win = utils.centered_float({
+            buf = buf,
+            width = 90,
+            height = math.floor(vim.fn.winheight(0) * 0.75),
+            row = 8,
+            title = "Vellum Startup Profile",
+        })
+
+        utils.config_window(win, buf)
+
+        vim.keymap.set("n", "r", function()
+            if scanning then
+                return
+            end
+            start_scan(collect_jobs(true))
+        end, { buffer = buf, nowait = true, silent = true, desc = "Refresh plugin update dates" })
+
+        vim.api.nvim_create_autocmd("WinClosed", {
+            once = true,
+            pattern = tostring(win),
+            callback = function()
+                pcall(vim.cmd, "bdelete " .. buf)
+            end,
+        })
+    end
+
+    local jobs = collect_jobs(false)
 
     create_window()
     modify_buf()
 
-    for _, plugin in ipairs(installed_plugins()) do
-        if not vim.uv.fs_stat(vim.fs.joinpath(plugin.path, ".git")) then
-            goto continue
-        end
-
-        vim.system(
-            { "git", "log", "-1", "--format=%cd", "--date=short" },
-            { cwd = plugin.path, text = true },
-            function(obj)
-                vim.schedule(function()
-                    if obj.code ~= 0 then
-                        return
-                    end
-
-                    local date = vim.trim(obj.stdout or "")
-                    local year, month, day = date:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)")
-                    if year == nil then
-                        return
-                    end
-
-                    local last_update_timestamp = os.time({
-                        year = tonumber(year),
-                        month = tonumber(month),
-                        day = tonumber(day),
-                        hour = 12,
-                    })
-                    if last_update_timestamp == nil then
-                        return
-                    end
-
-                    local stale_days = math.max(0, math.floor((os.time() - last_update_timestamp) / 86400))
-                    state.profile.plugins_state[plugin.name] = stale_days
-                    queue_render()
-                end)
-            end
-        )
-        ::continue::
-    end
+    start_scan(jobs)
 end
 
 vim.api.nvim_create_user_command("VellumProfile", profile, { nargs = 0 })

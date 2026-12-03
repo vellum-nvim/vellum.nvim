@@ -86,7 +86,8 @@ An extra is a Lua module under `lua/vellum/extras/lang/` that returns a table, o
 
 - `:VellumInfo` (`info.lua`) prints version, paths, plugin counts, enabled LSP servers, parser count, and startup time.
 - `:VellumConfig` (`config_view.lua`) renders a snapshot of the merged config and `state.plugins` into a read-only Lua buffer.
-- `:VellumLsp` (`lsp/info.lua`), `:VellumExtras` (`extras.lua`), and `:VellumProfile` (`plugins/profile.lua`) render their own slices of state.
+- `:VellumLsp` (`lsp/info.lua`) and `:VellumExtras` (`extras.lua`) render their own slices of state.
+- `:VellumProfile` (`plugins/profile.lua`) reads installed paths from `site/pack/core/opt` instead of `vim.pack.get()`, caches last-commit dates under `stdpath("cache")/vellum/profile.json`, and refreshes only repositories whose git metadata changed.
 - `:VellumCheck` (`plugins/check.lua`) loads every registered plugin, retries failures once, and returns the passed, failed, and skipped lists.
 - `:checkhealth vellum` (`health.lua`) aggregates metadata, plugin, LSP, prerequisite, and Blink fuzzy matcher checks.
 
