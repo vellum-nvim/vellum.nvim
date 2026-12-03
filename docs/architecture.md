@@ -36,7 +36,7 @@ Dependencies point downward: `core/` must not require `plugins/`, and shared run
 12. Unless `--noplugin` or `plugins = false`, `plugins/pack.lua` registers every section with `vim.pack.add()`.
 13. `hooks.after_setup` runs.
 
-A second `setup()` call warns and returns. `initialized` is set before the merge work starts, so a setup that throws leaves the session initialized.
+A second `setup()` call warns and returns; a failed `setup()` stays retryable.
 
 ## Configuration and merge model
 
@@ -96,6 +96,6 @@ The supported extension points are the `setup()` tables (`plugins`, `lsp`, `extr
 
 ## Tests
 
-Tests are self-contained headless files: each `tests/<name>.lua` prepends the repository to `runtimepath`, calls `setup()` with its own options, asserts, and calls `qa!` on success. The files cover the smoke surface, leader preservation, section merging, presets, explicit parser lists, extras fixtures, built-in extras, health, build targets and command registration, and runtime behavior (setup retry, `:VellumRepeat`, `utils.system`, dependency counts, and the config snapshot). `tests/fixtures/` provides a fake extra tree for the extras test.
+Tests are self-contained headless files: each `tests/<name>.lua` prepends the repository to `runtimepath`, calls `setup()` with its own options, asserts, and calls `qa!` on success. The files cover the smoke surface, leader preservation, section merging, presets, explicit parser lists, extras fixtures, built-in extras, health, build targets and command registration, and runtime behavior (float centering, setup retry, `:VellumRepeat`, `utils.system`, dependency counts, and the config snapshot). `tests/fixtures/` provides a fake extra tree for the extras test.
 
 `tests/run.sh` discovers every `tests/*.lua`, runs each in a fresh Neovim process with `-u NONE`, and adds `-c "cq"` so a failed assertion makes Neovim exit non-zero. Each test is isolated because `setup()` can only run once per session and `config`, `state`, options, autocmds, and `runtimepath` are process-global. `CONTRIBUTING.md` lists the commands.

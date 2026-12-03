@@ -4,8 +4,12 @@ All notable changes to Vellum are documented here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-04
+
 ### Added
 
+- Initial release: `require("vellum").setup(opts)` with editor defaults, a `vim.pack` plugin loader with lazy triggers, the default plugin set, 16 preconfigured LSP server entries, 12 built-in language extras, and eight colorscheme families with 21 variants.
+- The `:VellumInfo`, `:VellumConfig`, `:VellumLsp`, `:VellumExtras`, `:VellumHealth`, `:VellumCheck`, `:VellumProfile`, `:VellumUpdate`, `:VellumClean`, `:VellumColorscheme`, `:VellumTerm`, `:VellumTokei`, `:VellumView`, `:VellumYank`, `:VellumRepeat`, and `:VellumAbout` commands, plus `:checkhealth vellum` and `:LspInfo`.
 - `:VellumBuild [name ...]` runs a plugin's build step on demand, including Blink's native fuzzy matcher (`:VellumBuild blink-cmp`).
 
 ### Changed
@@ -20,3 +24,5 @@ All notable changes to Vellum are documented here. The format follows [Keep a Ch
 
 - `ruff_format` now resolves to the `ruff` Mason package instead of producing a registry lookup error.
 - Floating windows now center on the whole editor instead of the current window and account for the border; terminal floats reuse the same helper.
+
+[0.1.0]: https://github.com/vellum-nvim/vellum.nvim/releases/tag/v0.1.0
