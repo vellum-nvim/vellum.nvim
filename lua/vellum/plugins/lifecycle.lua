@@ -299,6 +299,17 @@ local function install_post_update_hook()
     })
 end
 
+--- The report buffer `vim.pack.update()` opens when it does not apply the
+--- update immediately.
+---@return integer|nil
+local function confirmation_buffer()
+    for _, bufnr in ipairs(vim.api.nvim_list_bufs()) do
+        if vim.startswith(vim.api.nvim_buf_get_name(bufnr), "nvim-pack://confirm#") then
+            return bufnr
+        end
+    end
+end
+
 ---@param opts { force: boolean?, plugins_only: boolean? }?
 function M.update(opts)
     opts = opts or {}
@@ -318,8 +329,15 @@ function M.update(opts)
         return
     end
 
-    if opts.force and not opts.plugins_only then
-        M.sync()
+    if opts.force then
+        if not opts.plugins_only then
+            M.sync()
+        end
+        return
+    end
+
+    if confirmation_buffer() ~= nil then
+        vim.notify("Vellum: vim.pack report opened; :write applies the update, :quit cancels", vim.log.levels.INFO)
     end
 end
 

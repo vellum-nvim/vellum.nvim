@@ -14,3 +14,4 @@ All notable changes to Vellum are documented here. The format follows [Keep a Ch
 - Blink's build step removes the Rust `target/` directory after a successful build; a failed build keeps it for debugging.
 - Build failures are reported as warnings instead of aborting the `PackChanged` handler.
 - `:checkhealth vellum` reports whether Blink's native fuzzy matcher is built.
+- `:VellumUpdate` notifies you when the vim.pack report opens: `:write` applies it and `:quit` cancels.

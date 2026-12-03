@@ -265,7 +265,8 @@ are set. Without them Vellum warns and skips that server.
         Update Vellum itself (when it is managed by vim.pack), then the
         managed plugins. Without a target, open the vim.pack confirmation
         buffer; writing it applies the changes, and Mason and parser
-        synchronization then run. With a target:
+        synchronization then run. Vellum notifies you when the report
+        opens: :write applies it, :quit cancels. With a target:
           all       Vellum and plugins, then Mason and parsers
           plugins   plugins only
           mason     Mason packages only

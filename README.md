@@ -109,6 +109,10 @@ LuaSnip is not bundled.
 
 Colorschemes: cyberdream, everforest, gruvbox, kanagawa, monet, nightfox, tokyonight, and vague, with 21 selectable light and dark variants. Run `:VellumColorscheme <name>`; tab completion lists the variants.
 
+## Updating
+
+Run `:VellumUpdate` to fetch plugin updates and open the `vim.pack` report; `:write` applies it and `:quit` cancels. With a bang, updates apply without the report. Mason packages and treesitter parsers are synchronized after the plugin update; `:help vellum-update` covers the lockfile and rollback.
+
 ## Documentation
 
 - [Documentation index](docs/README.md): every guide in this repository.
