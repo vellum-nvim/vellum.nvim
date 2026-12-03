@@ -1,31 +1,46 @@
 local state = require("vellum.state")
 local utils = require("vellum.core.utils")
 
-local CACHE_VERSION = 1
+local CACHE_VERSION = 2
 local FAILURE_TTL = 86400
 local MAX_JOBS = 4
 local RENDER_DELAY_MS = 50
 local SCAN_DELAY_MS = 50
 local GIT_TIMEOUT_MS = 10000
 
-local function cache_path()
-    return vim.fs.joinpath(vim.fn.stdpath("cache"), "vellum", "profile.json")
+local function pack_root()
+    return vim.fs.normalize(vim.fs.joinpath(vim.fn.stdpath("data"), "site", "pack", "core", "opt"))
 end
 
-local function load_cache()
-    local ok, lines = pcall(vim.fn.readfile, cache_path())
+local function cache_path(root)
+    local hash = vim.fn.sha256(root):sub(1, 16)
+    return vim.fs.joinpath(vim.fn.stdpath("cache"), "vellum", "profile-" .. hash .. ".json")
+end
+
+local function empty_cache(root)
+    return { version = CACHE_VERSION, root = root, plugins = {} }
+end
+
+local function load_cache(root)
+    local ok, lines = pcall(vim.fn.readfile, cache_path(root))
     if not ok then
-        return { version = CACHE_VERSION, plugins = {} }
+        return empty_cache(root)
     end
 
     local decoded_ok, data = pcall(vim.json.decode, table.concat(lines, "\n"))
-    if not decoded_ok or type(data) ~= "table" or data.version ~= CACHE_VERSION or type(data.plugins) ~= "table" then
-        return { version = CACHE_VERSION, plugins = {} }
+    if
+        not decoded_ok
+        or type(data) ~= "table"
+        or data.version ~= CACHE_VERSION
+        or data.root ~= root
+        or type(data.plugins) ~= "table"
+    then
+        return empty_cache(root)
     end
 
-    for path, entry in pairs(data.plugins) do
-        if type(entry) ~= "table" then
-            data.plugins[path] = nil
+    for name, entry in pairs(data.plugins) do
+        if type(name) ~= "string" or type(entry) ~= "table" then
+            data.plugins[name] = nil
         else
             if type(entry.stamp) ~= "string" then
                 entry.stamp = nil
@@ -42,13 +57,15 @@ local function load_cache()
     return data
 end
 
-local function save_cache(cache)
+local function save_cache(root, cache)
+    cache.version = CACHE_VERSION
+    cache.root = root
     local encoded_ok, encoded = pcall(vim.json.encode, cache)
     if not encoded_ok then
         return false
     end
 
-    local path = cache_path()
+    local path = cache_path(root)
     pcall(vim.fn.mkdir, vim.fs.dirname(path), "p")
     local ok, result = pcall(vim.fn.writefile, { encoded }, path)
 
@@ -126,11 +143,11 @@ local function days_since(date)
     return math.max(0, math.floor((os.time() - last_update_timestamp) / 86400))
 end
 
+---@param root string
 ---@return table<string, string>
-local function installed_paths()
+local function installed_paths(root)
     local result = {}
-    local plugins_path = vim.fs.joinpath(vim.fn.stdpath("data"), "site", "pack", "core", "opt")
-    local dir = vim.uv.fs_scandir(plugins_path)
+    local dir = vim.uv.fs_scandir(root)
     if dir == nil then
         return result
     end
@@ -141,7 +158,7 @@ local function installed_paths()
             break
         end
         if item_type == "directory" and item ~= "readme" then
-            result[item] = vim.fs.normalize(vim.fs.joinpath(plugins_path, item))
+            result[item] = vim.fs.normalize(vim.fs.joinpath(root, item))
         end
     end
 
@@ -155,8 +172,9 @@ local function profile()
     local pending = {}
     local scanning = false
     local wanted = {}
+    local root = pack_root()
     local paths = {}
-    local cache = { version = CACHE_VERSION, plugins = {} }
+    local cache = empty_cache(root)
 
     local dependencies = state.profile.dependencies or {}
     for plugin, plugin_state in pairs(state.profile.plugins) do
@@ -166,14 +184,14 @@ local function profile()
     end
 
     if next(wanted) ~= nil then
-        paths = installed_paths()
-        cache = load_cache()
+        paths = installed_paths(root)
+        cache = load_cache(root)
     end
 
     state.profile.plugins_state = {}
     for plugin in pairs(wanted) do
         local path = paths[plugin]
-        local entry = path and cache.plugins[path]
+        local entry = path and cache.plugins[plugin]
         if entry and entry.date then
             local stale_days = days_since(entry.date)
             if stale_days ~= nil then
@@ -361,7 +379,7 @@ local function profile()
                 local gitdir = resolve_gitdir(path)
                 if gitdir ~= nil then
                     local stamp = git_stamp(gitdir) or "none"
-                    local entry = cache.plugins[path]
+                    local entry = cache.plugins[plugin]
                     local fresh = false
                     if entry ~= nil and entry.stamp == stamp then
                         if entry.date ~= nil and days_since(entry.date) ~= nil then
@@ -386,14 +404,13 @@ local function profile()
     end
 
     local function save_profile_cache()
-        local data = { version = CACHE_VERSION, plugins = {} }
+        local data = empty_cache(root)
         for plugin in pairs(wanted) do
-            local path = paths[plugin]
-            if path ~= nil and cache.plugins[path] ~= nil then
-                data.plugins[path] = cache.plugins[path]
+            if paths[plugin] ~= nil and cache.plugins[plugin] ~= nil then
+                data.plugins[plugin] = cache.plugins[plugin]
             end
         end
-        save_cache(data)
+        save_cache(root, data)
     end
 
     local function run_jobs(jobs)
@@ -413,15 +430,17 @@ local function profile()
 
         local function finish_job(job, date)
             pending[job.name] = nil
-            local entry = { stamp = job.stamp, checked_at = os.time() }
-            if date ~= nil then
+            local entry = { stamp = job.stamp }
+            if date == nil then
+                entry.checked_at = os.time()
+            else
                 entry.date = date
                 local stale_days = days_since(date)
                 if stale_days ~= nil then
                     state.profile.plugins_state[job.name] = stale_days
                 end
             end
-            cache.plugins[job.path] = entry
+            cache.plugins[job.name] = entry
             scan.active = scan.active - 1
             queue_render()
             pump()
