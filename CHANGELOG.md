@@ -4,6 +4,8 @@ All notable changes to Vellum are documented here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-07
+
 ### Changed
 
 - render-markdown no longer renders LaTeX math, so Markdown buffers stay responsive when `utftex` and `latex2text` are not installed.
@@ -33,4 +35,5 @@ All notable changes to Vellum are documented here. The format follows [Keep a Ch
 - `ruff_format` now resolves to the `ruff` Mason package instead of producing a registry lookup error.
 - Floating windows now center on the whole editor instead of the current window and account for the border; terminal floats reuse the same helper.
 
+[0.1.1]: https://github.com/vellum-nvim/vellum.nvim/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/vellum-nvim/vellum.nvim/releases/tag/v0.1.0

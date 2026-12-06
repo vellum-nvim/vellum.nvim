@@ -4,8 +4,8 @@
 ---@field min_neovim string Lowest supported Neovim version.
 ---@field repository string Canonical source repository.
 local M = {
-    version = "0.1.0",
-    tag = "v0.1.0",
+    version = "0.1.1",
+    tag = "v0.1.1",
     min_neovim = "0.12.0",
     repository = "https://github.com/vellum-nvim/vellum.nvim",
 }
