@@ -415,8 +415,12 @@ Notes ~
   should override `blink-cmp` as shown in |vellum-overrides|. Without a
   built native library, Blink uses its Lua fuzzy matcher.
 - render-markdown renders Markdown in the buffer with WikiLink rendering
-  enabled. If you use obsidian.nvim, disable its UI
-  (`ui = { enable = false }`) so the two renderers do not compete.
+  enabled and LaTeX math rendering disabled: math rendering is slow
+  without `utftex` or `latex2text`. Re-enable it with
+  `latex = { enabled = true }` in a `render-markdown` plugins section or
+  through `plugin_overrides` (|vellum-overrides|). If you use
+  obsidian.nvim, disable its UI (`ui = { enable = false }`) so the two
+  renderers do not compete.
 
 ==============================================================================
 12. CHANGELOG                                               *vellum-changelog*

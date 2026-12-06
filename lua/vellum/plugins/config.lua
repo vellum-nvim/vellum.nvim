@@ -225,6 +225,9 @@ function M.build(vellum_config, state)
         ft = "markdown",
         main = "render-markdown",
         opts = {
+            latex = {
+                enabled = false,
+            },
             link = {
                 wiki = {
                     enabled = true,

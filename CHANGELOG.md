@@ -4,6 +4,10 @@ All notable changes to Vellum are documented here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+### Changed
+
+- render-markdown no longer renders LaTeX math, so Markdown buffers stay responsive when `utftex` and `latex2text` are not installed.
+
 ### Fixed
 
 - `:VellumProfile` now opens immediately: it reads pack paths directly, caches last-update ages, and scans only changed repositories in the background instead of calling `vim.pack.get()` and one `git log` per plugin on every open.
