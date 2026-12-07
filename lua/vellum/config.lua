@@ -71,7 +71,9 @@ local config = {
     plugin_overrides = {},
     extras = {},
     extra_plugins = {},
+    extra_enabled_plugins = {},
     extra_parsers = {},
+    preset_plugins = {},
     lsp = {},
     colorschemes = {},
     keymaps = {},
@@ -79,21 +81,28 @@ local config = {
     hooks = {},
 }
 
+--- The positive plugin sets a preset enables. `extends` adds the parent's
+--- plugin names; a preset's parser list is its own and is never inherited.
 config.presets = {
     minimal = {
-        disabled_plugins = {
-            "colorizer",
-            "dashboard",
-            "grug-far",
-            "hop",
-            "lualine",
-            "neogit",
-            "render-markdown",
-            "scrollview",
-            "transparent",
-            "tree",
-            "ufo",
-            "winsep",
+        plugins = {
+            "autopairs",
+            "better-escape",
+            "gitsigns",
+            "indent-blankline",
+            "surround",
+            "telescope",
+            "todo-comments",
+            "treesitter",
+            "which-key",
+            "cyberdream",
+            "everforest",
+            "gruvbox",
+            "kanagawa",
+            "monet",
+            "nightfox",
+            "tokyonight",
+            "vague",
         },
         treesitter_parsers = {
             "json",
@@ -108,6 +117,21 @@ config.presets = {
         },
     },
     balanced = {
+        extends = "minimal",
+        plugins = {
+            "colorizer",
+            "dashboard",
+            "grug-far",
+            "hop",
+            "lualine",
+            "neogit",
+            "render-markdown",
+            "scrollview",
+            "transparent",
+            "tree",
+            "ufo",
+            "winsep",
+        },
         treesitter_parsers = {
             "c",
             "cpp",
@@ -131,7 +155,18 @@ config.presets = {
             "yaml",
         },
     },
-    full = {},
+    full = {
+        extends = "balanced",
+    },
+    vscode = {
+        plugins = {
+            "grug-far",
+            "hop",
+            "autopairs",
+            "surround",
+        },
+        treesitter_parsers = {},
+    },
 }
 
 local function is_array(value)
@@ -160,6 +195,49 @@ local function append_unique(target, values)
             target[#target + 1] = value
         end
     end
+end
+
+--- Resolve a preset and its `extends` chain into the plugin names it enables.
+--- A preset without `extends` starts from an empty set, so a preset can define
+--- a layer-0 set such as `vscode`.
+---@param name string
+---@return string[]|nil plugins
+---@return string|nil err
+function config.resolve_preset(name)
+    if type(name) ~= "string" then
+        return nil, ("preset must be a name, got %s"):format(type(name))
+    end
+
+    local plugins = {}
+    local seen = {}
+    local current = name
+
+    while current ~= nil do
+        if seen[current] then
+            return nil, ("preset %q has a cycle"):format(name)
+        end
+        seen[current] = true
+
+        local preset = config.presets[current]
+        if type(preset) ~= "table" then
+            if current == name then
+                return nil, ("unknown preset %q"):format(name)
+            end
+            return nil, ("preset %q extends unknown preset %q"):format(name, current)
+        end
+        if preset.plugins ~= nil and type(preset.plugins) ~= "table" then
+            return nil, ("preset %q plugins must be a list"):format(current)
+        end
+        if preset.extends ~= nil and type(preset.extends) ~= "string" then
+            return nil, ("preset %q extends must be a preset name"):format(current)
+        end
+
+        append_unique(plugins, preset.plugins)
+        current = preset.extends
+    end
+
+    table.sort(plugins)
+    return plugins
 end
 
 function config.merge_override(base, override)
@@ -229,8 +307,8 @@ function config.merge_plugin_sections(defaults, user)
 end
 
 --- Apply extras before the user options so the user's tables win.
---- Extras contribute plugins, LSP overrides, parsers, keymaps, groups, and
---- disabled plugin names.
+--- Extras contribute plugins, enabled plugin names, LSP overrides, parsers,
+--- keymaps, groups, and disabled plugin names.
 ---@param names string[]?
 function config.merge_extras(names)
     if names == nil then
@@ -243,6 +321,7 @@ function config.merge_extras(names)
     local extras = require("vellum.extras").resolve(names)
     config.extras = extras.names
     config.extra_plugins = extras.plugins
+    config.extra_enabled_plugins = extras.enabled_plugins
     config.lsp = config.merge_override(vim.deepcopy(config.lsp), extras.lsp)
     config.keymaps = vim.tbl_extend("force", config.keymaps, extras.keymaps)
     config.groups = config.merge_override(config.groups, extras.groups)
@@ -315,10 +394,13 @@ function config.merge(opts)
         config.hooks = vim.tbl_extend("force", config.hooks, opts.hooks)
     end
 
-    if type(config.preset) ~= "string" or config.presets[config.preset] == nil then
-        config.preset_warning = ("unknown preset %q; falling back to full"):format(tostring(config.preset))
+    local preset_plugins, preset_err = config.resolve_preset(config.preset)
+    if preset_plugins == nil then
+        config.preset_warning = ("%s; falling back to full"):format(preset_err)
         config.preset = "full"
+        preset_plugins = config.resolve_preset("full") or {}
     end
+    config.preset_plugins = preset_plugins
 
     local preset = config.presets[config.preset]
     if opts.treesitter_parsers == nil then
@@ -326,21 +408,10 @@ function config.merge(opts)
         if preset.treesitter_parsers ~= nil then
             parsers = vim.deepcopy(preset.treesitter_parsers)
         else
-            parsers = config.treesitter_parsers
+            parsers = vim.deepcopy(config.treesitter_parsers)
         end
         append_unique(parsers, config.extra_parsers)
         config.treesitter_parsers = parsers
-    end
-
-    if preset.disabled_plugins ~= nil then
-        local disabled = {}
-        for _, name in ipairs(preset.disabled_plugins) do
-            disabled[name] = true
-        end
-        for _, name in ipairs(config.disabled_plugins or {}) do
-            disabled[name] = true
-        end
-        config.disabled_plugins = vim.tbl_keys(disabled)
     end
 end
 

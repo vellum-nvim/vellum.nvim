@@ -12,28 +12,37 @@ vim.pack.get = function()
     return {}
 end
 
+local state = require("vellum.state")
 local pack = require("vellum.plugins.pack")
 
 local names = pack.build_names()
-assert(vim.tbl_contains(names, "blink-cmp"), "blink-cmp is missing from the build targets")
+assert(vim.tbl_contains(names, "treesitter"), "treesitter is missing from the build targets")
+assert(not vim.tbl_contains(names, "blink-cmp"), "blink-cmp should not be a build target without the lsp extra")
 assert(vim.fn.exists(":VellumBuild") == 2, "VellumBuild command is missing")
 assert(
-    vim.tbl_contains(vim.fn.getcompletion("VellumBuild ", "cmdline"), "blink-cmp"),
-    "VellumBuild completion is missing blink-cmp"
+    vim.tbl_contains(vim.fn.getcompletion("VellumBuild ", "cmdline"), "treesitter"),
+    "VellumBuild completion is missing treesitter"
 )
 
-local installed, installed_err = pack.build("blink-cmp")
+local installed, installed_err = pack.build("treesitter")
 assert(not installed, "build() accepted a plugin that is not installed")
 assert(
     installed_err ~= nil and installed_err:find("is not installed", 1, true) ~= nil,
     "build() returned the wrong error: " .. tostring(installed_err)
 )
 
-local unknown, unknown_err = pack.build("not-a-plugin")
-assert(not unknown, "build() accepted an unknown plugin")
+local no_build, no_build_err = pack.build("telescope")
+assert(not no_build, "build() accepted a plugin without a build step")
+assert(
+    no_build_err ~= nil and no_build_err:find("has no build step", 1, true) ~= nil,
+    "build() returned the wrong error for a plugin without a build step: " .. tostring(no_build_err)
+)
+
+local unknown, unknown_err = pack.build("blink-cmp")
+assert(not unknown, "build() accepted a plugin that is not in the effective set")
 assert(
     unknown_err ~= nil and unknown_err:find("unknown plugin", 1, true) ~= nil,
-    "build() returned the wrong error for an unknown plugin: " .. tostring(unknown_err)
+    "build() returned the wrong error for an excluded plugin: " .. tostring(unknown_err)
 )
 
 -- Blink's build hook removes target/ only after a successful native build.

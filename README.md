@@ -7,9 +7,9 @@ A Neovim distribution core built on `vim.pack` and based on [IceNvim](https://gi
 ## Why Vellum
 
 - **vim.pack-native:** no lazy.nvim compatibility layer, no second package manager, and no hidden loader state.
-- **No globals:** modules are explicit, and `require("vellum")` is the only entry point.
+- **No globals:** modules are explicit; `require("vellum")` and `require("vellum.vscode")` are the only entry points.
 - **Auditable:** `:VellumConfig`, `:VellumInfo`, `:VellumLsp`, and `:VellumExtras` show the merged state instead of hiding it.
-- **Built-in extras:** language packs ship with Vellum, so `extras = { "lang.python" }` needs no extra installation.
+- **Built-in extras:** language packs and the shared LSP stack ship with Vellum, so `extras = { "lang.python" }` needs no extra installation. The VS Code profile is built in as well.
 - **Small surface:** the starter stays a template; the core stays a library.
 
 ## Requirements
@@ -72,18 +72,15 @@ Start Neovim and accept the `vim.pack` install prompt. Wait for the plugin downl
 
 Blink builds its native fuzzy matcher on install when `cargo` is available. Without Rust, Vellum selects Blink's Lua matcher; install Rust and run `:VellumBuild blink-cmp` to rebuild. A successful build removes the Rust `target/` directory; a failed build keeps it for debugging.
 
-No LSP server is enabled by default. After you enable servers in `setup()`, Mason installs their packages on the first start and Vellum enables them as soon as the install finishes; no extra restart is needed. A custom server needs `setup.cmd` and `setup.filetypes`.
+No LSP server is registered by default. A language extra treats the `lsp` extra as a dependency, so `extras = { "lang.python" }` enables the common LSP plugin stack, registers pyright, and appends the Python parser in one step. Mason installs enabled servers on the first start and Vellum enables them as soon as the install finishes; no extra restart is needed. A custom server needs `extras = { "lsp" }`, `setup.cmd`, and `setup.filetypes`.
 
 ## Configure
 
-Pass extras and the servers you use to `setup()`. The `:help vellum` reference covers every option, preset, merge rule, and command.
+Pass extras to `setup()`. The `:help vellum` reference covers every option, preset, merge rule, and command.
 
 ```lua
 require("vellum").setup({
     extras = { "lang.python", "lang.rust" },
-    lsp = {
-        pyright = { enabled = true },
-    },
     plugins = {
         ["blink-cmp"] = {
             opts = { snippets = { preset = "luasnip" } },
@@ -92,15 +89,48 @@ require("vellum").setup({
 })
 ```
 
-An extra enables its LSP entry and parser list. Same-named `plugins` sections keep the default fields and deep-merge `opts`; set `replace = true` to replace a section whole, or `opts = false` to clear its default opts. The snippet example above applies when you add LuaSnip yourself: Blink uses the `default` snippet preset out of the box.
+A language extra registers its server, enables its plugin (when it has one), and appends its parsers; it also pulls in the `lsp` extra, which enables Mason, blink.cmp, none-ls, lspsaga, trouble, and fidget. Same-named `plugins` sections keep the default fields and deep-merge `opts`; set `replace = true` to replace a section whole, or `opts = false` to clear its default opts. A new `plugins` section is enabled automatically. The snippet example above applies when you add LuaSnip yourself: Blink uses the `default` snippet preset out of the box.
+
+To use a known but disabled server, enable the matching language extra and turn the registration on with `lsp`:
+
+```lua
+require("vellum").setup({
+    extras = { "lang.lua" },
+    lsp = { emmylua_ls = { enabled = true } },
+})
+```
+
+`emmylua_ls` lives in `lang.lua`; `json-lsp` lives in `lang.web`. Neither registration exists unless that language extra is enabled.
+
+### VS Code
+
+Inside [vscode-neovim](https://github.com/vscode-neovim/vscode-neovim), use the dedicated profile instead of the full Neovim setup:
+
+```lua
+if vim.g.vscode ~= nil then
+    require("vellum.vscode").setup({
+        plugins = {
+            luasnip = require("plugins.luasnip"),
+        },
+        keymaps = require("config.keymaps"),
+    })
+else
+    require("vellum").setup({
+        preset = "balanced",
+        extras = { "lang.lua", "lang.python" },
+    })
+end
+```
+
+`vellum.vscode.setup()` selects the `vscode` preset (grug-far, hop, autopairs, surround), maps LSP, git, terminal, file, and theme actions to VS Code, installs the extension clipboard and notifications, and loads only the core subset the editor needs. It does not load the standalone UI, shell sync, clipboard option, auto-chdir, theme, extras, LSP, or treesitter parsers, so those configuration blocks stay in the Neovim branch. The core `setup()` never checks `vim.g.vscode`; the split is explicit at the entrypoint.
 
 ## What is included
 
-Vellum ships 12 built-in extras and 16 preconfigured LSP server entries. None of the LSP servers is enabled by default.
+Vellum ships 13 built-in extras (12 language packs plus `lsp`) and 16 LSP server registrations carried by the language extras. No server is registered until a language extra is enabled.
 
 - Editing: autopairs, better-escape, surround, indent-blankline, nvim-tree, telescope, hop, todo-comments, grug-far.
-- LSP: mason, mason-lspconfig, nvim-lspconfig, none-ls (+ extras), blink.cmp, lspsaga, trouble, fidget.
-- Language plugins: flutter-tools, rustaceanvim, typst-preview (gated by the matching `lsp` entry).
+- LSP: the `lsp` extra enables mason, mason-lspconfig, nvim-lspconfig, none-ls (+ extras), blink.cmp, lspsaga, trouble, and fidget.
+- Language plugins: flutter-tools, rustaceanvim, and typst-preview are enabled by `lang.flutter`, `lang.rust`, and `lang.typst` respectively.
 - Git: gitsigns, neogit.
 - UI: lualine, dashboard, which-key, scrollview, colorful-winsep, transparent, colorizer, render-markdown.
 - Syntax and folding: nvim-treesitter, nvim-ufo.

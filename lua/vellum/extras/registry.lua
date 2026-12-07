@@ -14,4 +14,5 @@ return {
     },
     { name = "lang.typst", description = "Typst: tinymist, typstyle, and the typst parser" },
     { name = "lang.web", description = "HTML/CSS: html-lsp, css-lsp, emmet-ls, and the web parsers" },
+    { name = "lsp", description = "LSP stack: Mason, Blink completion, none-ls, lspsaga, trouble, and fidget" },
 }

@@ -19,15 +19,26 @@ local function validate(name, extra)
         error(("extra %q must return a table"):format(name), 0)
     end
 
-    for _, field in ipairs({ "plugins", "lsp", "parsers", "keymaps", "groups", "disabled_plugins" }) do
+    for _, field in ipairs({
+        "plugins",
+        "lsp",
+        "parsers",
+        "keymaps",
+        "groups",
+        "requires",
+        "enabled_plugins",
+        "disabled_plugins",
+    }) do
         if extra[field] ~= nil and type(extra[field]) ~= "table" then
             error(("extra %q field %q must be a table"):format(name, field), 0)
         end
     end
 
-    for _, parser in ipairs(extra.parsers or {}) do
-        if type(parser) ~= "string" then
-            error(("extra %q parsers must be strings"):format(name), 0)
+    for _, field in ipairs({ "requires", "enabled_plugins", "parsers", "disabled_plugins" }) do
+        for _, value in ipairs(extra[field] or {}) do
+            if type(value) ~= "string" then
+                error(("extra %q field %q must be a list of strings"):format(name, field), 0)
+            end
         end
     end
 end
@@ -53,15 +64,45 @@ local function module_file(name)
     return files[1]
 end
 
---- Resolve and merge the requested extras in order.
---- User `plugins`, `lsp`, `keymaps`, and `groups` are applied after this, so
---- they win over an extra. An explicit `treesitter_parsers` list also wins.
+---@param name string
+---@return table|nil
+local function load_extra(name)
+    local module = "vellum.extras." .. name
+    local file = module_file(name)
+    local ok, extra = pcall(require, module)
+    if not ok then
+        if file == nil then
+            vim.notify(
+                ("vellum: unknown extra %q; run :VellumExtras to list available extras"):format(name),
+                vim.log.levels.WARN
+            )
+            return nil
+        end
+        error(("extra %q failed to load: %s"):format(name, extra), 0)
+    end
+
+    if type(extra) == "function" then
+        local called, value = pcall(extra)
+        if not called then
+            error(("extra %q failed: %s"):format(name, value), 0)
+        end
+        extra = value
+    end
+
+    validate(name, extra)
+    return extra
+end
+
+--- Resolve and merge the requested extras in order. `requires` dependencies
+--- are resolved first, exactly once. User `plugins`, `lsp`, `keymaps`, and
+--- `groups` are applied after this, so they win over an extra.
 ---@param names string[]?
 ---@return table
 function M.resolve(names)
     local result = {
         names = {},
         plugins = {},
+        enabled_plugins = {},
         lsp = {},
         parsers = {},
         keymaps = {},
@@ -69,40 +110,49 @@ function M.resolve(names)
         disabled_plugins = {},
     }
 
+    local visiting = {}
+    local resolved = {}
+
+    local function merge_extra(name, extra)
+        result.names[#result.names + 1] = name
+        result.plugins = config.merge_plugin_sections(result.plugins, extra.plugins or {})
+        result.lsp = config.merge_override(vim.deepcopy(result.lsp), extra.lsp or {})
+        result.keymaps = vim.tbl_extend("force", result.keymaps, extra.keymaps or {})
+        result.groups = config.merge_override(result.groups, extra.groups or {})
+        append_unique(result.parsers, extra.parsers)
+        append_unique(result.enabled_plugins, extra.enabled_plugins)
+        append_unique(result.disabled_plugins, extra.disabled_plugins)
+    end
+
+    local visit
+    visit = function(name)
+        if resolved[name] then
+            return
+        end
+        if visiting[name] then
+            error(("extra requires cycle involving %q"):format(name), 0)
+        end
+
+        visiting[name] = true
+        local extra = load_extra(name)
+        if extra ~= nil then
+            for _, dependency in ipairs(extra.requires or {}) do
+                visit(dependency)
+            end
+        end
+        visiting[name] = nil
+        resolved[name] = true
+
+        if extra ~= nil then
+            merge_extra(name, extra)
+        end
+    end
+
     for _, name in ipairs(names or {}) do
         if type(name) ~= "string" then
             vim.notify("vellum: extras must be a list of string names", vim.log.levels.WARN)
         else
-            local module = "vellum.extras." .. name
-            local file = module_file(name)
-            local ok, extra = pcall(require, module)
-            if not ok then
-                if file == nil then
-                    vim.notify(
-                        ("vellum: unknown extra %q; run :VellumExtras to list available extras"):format(name),
-                        vim.log.levels.WARN
-                    )
-                else
-                    error(("extra %q failed to load: %s"):format(name, extra), 0)
-                end
-            else
-                if type(extra) == "function" then
-                    local called, value = pcall(extra)
-                    if not called then
-                        error(("extra %q failed: %s"):format(name, value), 0)
-                    end
-                    extra = value
-                end
-
-                validate(name, extra)
-                result.names[#result.names + 1] = name
-                result.plugins = config.merge_plugin_sections(result.plugins, extra.plugins or {})
-                result.lsp = config.merge_override(vim.deepcopy(result.lsp), extra.lsp or {})
-                result.keymaps = vim.tbl_extend("force", result.keymaps, extra.keymaps or {})
-                result.groups = config.merge_override(result.groups, extra.groups or {})
-                append_unique(result.parsers, extra.parsers)
-                append_unique(result.disabled_plugins, extra.disabled_plugins)
-            end
+            visit(name)
         end
     end
 

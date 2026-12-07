@@ -73,7 +73,7 @@ There is no `LazyVim` plugin to keep; do not install LazyVim alongside Vellum.
 - NvChad's UI layer (base46, tabufline, nvchad/ui) is intentionally not bundled. Keep your colorscheme and statusline choices in personal sections if you need them.
 - `lua/plugins/init.lua` tables become the `plugins` option. Same-name sections merge with Vellum defaults instead of replacing them.
 - `lua/config/keymaps.lua` and `lua/config/options.lua` can usually be copied with little change; pass keymaps through `keymaps = require("config.keymaps")`.
-- NvChad language setup becomes `extras = { "lang.python", "lang.rust" }` or an explicit `lsp` table.
+- NvChad language setup becomes `extras = { "lang.python", "lang.rust" }`; a server without a built-in extra needs `extras = { "lsp" }` and its own `lsp` entry.
 
 ## AstroNvim
 
@@ -92,14 +92,13 @@ AstroCommunity plugins that are not in Vellum's default set can be copied as ord
 
 - Use `extras = { "lang.python" }` for the common case; `:VellumExtras` lists every built-in name.
 - Mason installs a Mason-managed server on the first start. Vellum configures the server before the install and enables it when the install finishes, so no restart is needed.
-- Use the `lsp` table for a server that is not covered, or to override an extra:
+- Use the `lsp` table to override a registration carried by an enabled language extra, or to add a custom server (with `extras = { "lsp" }`, `setup.cmd`, and `setup.filetypes`):
 
 ```lua
 require("vellum").setup({
     extras = { "lang.python" },
     lsp = {
         pyright = {
-            enabled = true,
             setup = {
                 settings = { python = { analysis = { typeCheckingMode = "strict" } } },
             },

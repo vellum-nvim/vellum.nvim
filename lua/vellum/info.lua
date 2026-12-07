@@ -5,20 +5,9 @@ local version = require("vellum.version")
 
 local M = {}
 
----@param spec table
----@return boolean
-local function spec_is_enabled(spec)
-    local enabled = spec.enabled
-    if type(enabled) == "function" then
-        local ok, result = pcall(enabled)
-        return ok and result ~= false
-    end
-    return enabled ~= false
-end
-
----@return { total: integer, enabled: integer, loaded: integer, disabled: integer, failed: integer }
+---@return { total: integer, enabled: integer, loaded: integer, failed: integer }
 function M.plugin_counts()
-    local counts = { total = 0, enabled = 0, loaded = 0, disabled = 0, failed = 0 }
+    local counts = { total = 0, enabled = 0, loaded = 0, failed = 0 }
 
     if next(state.profile.plugins) ~= nil then
         local dependencies = state.profile.dependencies or {}
@@ -28,8 +17,6 @@ function M.plugin_counts()
                 if plugin_state == "loaded" then
                     counts.loaded = counts.loaded + 1
                     counts.enabled = counts.enabled + 1
-                elseif plugin_state == "disabled" then
-                    counts.disabled = counts.disabled + 1
                 elseif plugin_state == "failed" then
                     counts.failed = counts.failed + 1
                     counts.enabled = counts.enabled + 1
@@ -41,14 +28,10 @@ function M.plugin_counts()
         return counts
     end
 
-    for name, spec in pairs(state.plugins) do
+    for name in pairs(state.plugins) do
         if not vim.startswith(name, "__") then
             counts.total = counts.total + 1
-            if spec_is_enabled(spec) then
-                counts.enabled = counts.enabled + 1
-            else
-                counts.disabled = counts.disabled + 1
-            end
+            counts.enabled = counts.enabled + 1
         end
     end
 
@@ -110,20 +93,16 @@ function M.lines()
     if utils.is_wsl then
         platforms[#platforms + 1] = "WSL"
     end
-    if utils.is_vscode then
-        platforms[#platforms + 1] = "VS Code"
-    end
     if utils.is_neovide then
         platforms[#platforms + 1] = "Neovide"
     end
 
     local plugins_managed = next(state.profile.plugins) ~= nil
-    local plugin_line = ("Plugins      %d total, %d enabled, %d loaded, %d failed, %d disabled"):format(
+    local plugin_line = ("Plugins      %d total, %d enabled, %d loaded, %d failed"):format(
         counts.total,
         counts.enabled,
         counts.loaded,
-        counts.failed,
-        counts.disabled
+        counts.failed
     )
     if not plugins_managed then
         plugin_line = plugin_line .. " (not managed in this session)"

@@ -17,14 +17,19 @@ local function warn(message)
 end
 
 local function merge_lsp()
-    local defaults = require("vellum.lsp.lsp")
-    for name, override in pairs(config.lsp or {}) do
-        if defaults[name] == nil then
-            warn(("lsp[%q] is not a built-in server; treating it as a custom server"):format(name))
+    state.lsp = vim.deepcopy(config.lsp or {})
+
+    local has_enabled_server = false
+    for _, server in pairs(state.lsp) do
+        if type(server) == "table" and server.enabled == true then
+            has_enabled_server = true
+            break
         end
-        defaults[name] = config.merge_override(defaults[name] or {}, override)
     end
-    state.lsp = defaults
+
+    if has_enabled_server and not vim.tbl_contains(config.extras or {}, "lsp") then
+        warn('LSP servers are enabled but the lsp extra is not; add extras = { "lsp" } or a language extra')
+    end
 end
 
 local function merge_colorschemes()
@@ -36,33 +41,84 @@ local function merge_colorschemes()
 end
 
 local function build_plugins()
-    local defaults = require("vellum.plugins.config").build(config, state)
-    local plugins = config.merge_plugin_sections(defaults, config.extra_plugins or {})
-    plugins = config.merge_plugin_sections(plugins, config.plugins or {})
+    local definitions = require("vellum.plugins.config").build(config, state)
+    local extra_plugins = config.extra_plugins or {}
+    local user_plugins = config.plugins or {}
 
-    for _, name in ipairs(config.disabled_plugins or {}) do
-        if plugins[name] then
-            plugins[name].enabled = false
+    local added = {}
+    for name in pairs(extra_plugins) do
+        if definitions[name] == nil then
+            added[name] = true
+        end
+    end
+    for name in pairs(user_plugins) do
+        if definitions[name] == nil then
+            added[name] = true
+        end
+    end
+
+    local plugins = config.merge_plugin_sections(definitions, extra_plugins)
+    plugins = config.merge_plugin_sections(plugins, user_plugins)
+
+    local include = {}
+    for _, name in ipairs(config.preset_plugins or {}) do
+        include[name] = true
+    end
+    for _, name in ipairs(config.extra_enabled_plugins or {}) do
+        if definitions[name] == nil and added[name] ~= true then
+            warn(("enabled_plugins lists unknown plugin %q"):format(name))
         else
-            warn(("disabled_plugins lists unknown plugin %q"):format(name))
+            include[name] = true
+        end
+    end
+    for name in pairs(added) do
+        include[name] = true
+    end
+
+    local selected = {}
+    for name, section in pairs(plugins) do
+        if include[name] then
+            selected[name] = section
         end
     end
 
     for name, mutate in pairs(config.plugin_overrides or {}) do
-        if plugins[name] then
-            local replaced = mutate(plugins[name], config)
-            if type(replaced) == "table" then
-                plugins[name] = replaced
+        local section = selected[name]
+        if section ~= nil then
+            local replaced
+            local ok, err = xpcall(function()
+                replaced = mutate(section, config)
+            end, debug.traceback)
+            if not ok then
+                error(("plugin_overrides[%q] failed: %s"):format(name, err), 0)
             end
-        else
-            warn(("plugin_overrides lists unknown plugin %q"):format(name))
+            if type(replaced) == "table" then
+                selected[name] = replaced
+            end
         end
     end
 
-    state.plugins = plugins
+    for _, name in ipairs(config.disabled_plugins or {}) do
+        if selected[name] ~= nil then
+            selected[name] = nil
+        elseif definitions[name] == nil and added[name] ~= true then
+            warn(("disabled_plugins lists unknown plugin %q"):format(name))
+        end
+    end
+
+    state.plugins = selected
 end
 
-local function run(opts)
+local neovim_profile = {
+    load_core = function()
+        require("vellum.core.init").load()
+    end,
+    after_pack = function()
+        require("vellum.plugins.theme")
+    end,
+}
+
+local function run(opts, profile)
     config.merge_extras(opts.extras)
     config.merge(opts)
 
@@ -89,13 +145,9 @@ local function run(opts)
         config.hooks.before_core()
     end
 
-    require("vellum.core.init").load()
+    profile.load_core()
 
     local utils = require("vellum.core.utils")
-
-    if utils.is_vscode then
-        require("vellum.core.vscode").apply(state.keymap)
-    end
 
     for name, map in pairs(config.keymaps or {}) do
         state.keymap[name] = map
@@ -134,6 +186,9 @@ local function run(opts)
 
     if not (utils.noplugin or opts.plugins == false) then
         require("vellum.plugins.pack")
+        if profile.after_pack ~= nil then
+            profile.after_pack()
+        end
     end
 
     if config.hooks.after_setup then
@@ -141,7 +196,7 @@ local function run(opts)
     end
 end
 
-function M.setup(opts)
+local function setup_with(opts, profile)
     opts = opts or {}
 
     if initialized then
@@ -152,7 +207,7 @@ function M.setup(opts)
     -- Keep setup() retryable: an error while merging options or loading core
     -- must not leave the session marked as initialized.
     local ok, err = xpcall(function()
-        run(opts)
+        run(opts, profile)
     end, debug.traceback)
     if not ok then
         error(err, 0)
@@ -160,6 +215,18 @@ function M.setup(opts)
 
     initialized = true
     return M
+end
+
+function M.setup(opts)
+    return setup_with(opts, neovim_profile)
+end
+
+--- Internal entrypoint for built-in profiles such as `vellum.vscode`.
+---@param opts table?
+---@param profile table
+---@return table
+function M._setup(opts, profile)
+    return setup_with(opts, profile)
 end
 
 M.terminal = require("vellum.core.terminal")

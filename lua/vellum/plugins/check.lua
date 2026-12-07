@@ -32,8 +32,6 @@ function M.run()
             result.skipped[#result.skipped + 1] = { name = name, reason = "dependency" }
         elseif plugin_state == "loaded" then
             result.passed[#result.passed + 1] = name
-        elseif plugin_state == "disabled" then
-            result.skipped[#result.skipped + 1] = { name = name, reason = "disabled" }
         elseif plugin_state == "failed" then
             result.failed[#result.failed + 1] = {
                 name = name,

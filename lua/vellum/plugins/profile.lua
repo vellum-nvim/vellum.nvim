@@ -178,7 +178,7 @@ local function profile()
 
     local dependencies = state.profile.dependencies or {}
     for plugin, plugin_state in pairs(state.profile.plugins) do
-        if not dependencies[plugin] and plugin_state ~= "disabled" and plugin_state ~= "failed" then
+        if not dependencies[plugin] and plugin_state ~= "failed" then
             wanted[plugin] = true
         end
     end
@@ -226,14 +226,11 @@ local function profile()
         local total_plugins = 0
         local loaded_plugins = {}
         local not_loaded_plugins = {}
-        local disabled_plugins = {}
         local failed_plugins = {}
         for plugin, plugin_state in pairs(state.profile.plugins) do
             if not dependencies[plugin] then
                 total_plugins = total_plugins + 1
-                if plugin_state == "disabled" then
-                    disabled_plugins[#disabled_plugins + 1] = plugin
-                elseif plugin_state == "loaded" then
+                if plugin_state == "loaded" then
                     loaded_plugins[#loaded_plugins + 1] = plugin
                 elseif plugin_state == "failed" then
                     failed_plugins[#failed_plugins + 1] = plugin
@@ -244,7 +241,6 @@ local function profile()
         end
         table.sort(loaded_plugins)
         table.sort(not_loaded_plugins)
-        table.sort(disabled_plugins)
         table.sort(failed_plugins)
 
         ---@type table
@@ -311,13 +307,6 @@ local function profile()
         end
         content[#content + 1] = ""
 
-        content[#content + 1] =
-            { "Disabled plugins ", { "(" .. tostring(#disabled_plugins) .. ")", hl = "RainbowDelimiterCyan" } }
-        for _, plugin in ipairs(disabled_plugins) do
-            content[#content + 1] = { { "  ", hl = "RainbowDelimiterRed" }, plugin }
-        end
-
-        content[#content + 1] = ""
         content[#content + 1] =
             { "Failed plugins ", { "(" .. tostring(#failed_plugins) .. ")", hl = "RainbowDelimiterCyan" } }
         for _, plugin in ipairs(failed_plugins) do

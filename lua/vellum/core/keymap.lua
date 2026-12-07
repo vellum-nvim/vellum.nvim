@@ -217,75 +217,73 @@ local keymaps = {
     },
 }
 
-if not utils.is_vscode then
-    local function terminal_id()
-        return tostring(vim.v.count1)
-    end
-
-    keymaps.toggle_terminal = {
-        "n",
-        "<leader>st",
-        function()
-            terminal.toggle(terminal_id(), "float")
-        end,
-    }
-    keymaps.vertical_terminal = {
-        "n",
-        "<leader>sv",
-        function()
-            terminal.toggle(terminal_id(), "vertical")
-        end,
-    }
-    keymaps.horizontal_terminal = {
-        "n",
-        "<leader>sh",
-        function()
-            terminal.toggle(terminal_id(), "horizontal")
-        end,
-    }
-    keymaps.close_terminal = {
-        "t",
-        "<M-S>",
-        function()
-            terminal.toggle_current()
-        end,
-    }
-
-    keymaps.lazygit = {
-        "n",
-        "<leader>gg",
-        function()
-            if vim.fn.executable("lazygit") == 0 then
-                vim.notify("lazygit is not installed", vim.log.levels.ERROR)
-                return
-            end
-
-            local root = vim.fs.root(0, ".git")
-
-            if not root then
-                vim.notify("Not in a git repository", vim.log.levels.WARN)
-                return
-            end
-
-            terminal.toggle("lazygit", "float", {
-                cmd = "lazygit",
-                cwd = root,
-                width = math.floor(vim.o.columns * 0.9),
-                height = math.floor(vim.o.lines * 0.9),
-                escape = true,
-                on_exit = function(code, term)
-                    terminal.dispose(term)
-
-                    if code and code ~= 0 then
-                        vim.notify("lazygit exited with code " .. tostring(code), vim.log.levels.WARN)
-                    end
-
-                    vim.cmd("checktime")
-                end,
-            })
-        end,
-    }
+local function terminal_id()
+    return tostring(vim.v.count1)
 end
+
+keymaps.toggle_terminal = {
+    "n",
+    "<leader>st",
+    function()
+        terminal.toggle(terminal_id(), "float")
+    end,
+}
+keymaps.vertical_terminal = {
+    "n",
+    "<leader>sv",
+    function()
+        terminal.toggle(terminal_id(), "vertical")
+    end,
+}
+keymaps.horizontal_terminal = {
+    "n",
+    "<leader>sh",
+    function()
+        terminal.toggle(terminal_id(), "horizontal")
+    end,
+}
+keymaps.close_terminal = {
+    "t",
+    "<M-S>",
+    function()
+        terminal.toggle_current()
+    end,
+}
+
+keymaps.lazygit = {
+    "n",
+    "<leader>gg",
+    function()
+        if vim.fn.executable("lazygit") == 0 then
+            vim.notify("lazygit is not installed", vim.log.levels.ERROR)
+            return
+        end
+
+        local root = vim.fs.root(0, ".git")
+
+        if not root then
+            vim.notify("Not in a git repository", vim.log.levels.WARN)
+            return
+        end
+
+        terminal.toggle("lazygit", "float", {
+            cmd = "lazygit",
+            cwd = root,
+            width = math.floor(vim.o.columns * 0.9),
+            height = math.floor(vim.o.lines * 0.9),
+            escape = true,
+            on_exit = function(code, term)
+                terminal.dispose(term)
+
+                if code and code ~= 0 then
+                    vim.notify("lazygit exited with code " .. tostring(code), vim.log.levels.WARN)
+                end
+
+                vim.cmd("checktime")
+            end,
+        })
+    end,
+}
 
 if vim.g.neovide then
     keymaps.fullscreen = {

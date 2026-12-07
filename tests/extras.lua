@@ -30,7 +30,7 @@ assert(vim.tbl_contains(config.treesitter_parsers, "zig"), "extra parser was not
 assert(state.plugins.demo ~= nil, "extra plugin section is missing")
 assert(state.plugins.demo.opts.extra == true, "extra plugin opts are missing")
 assert(state.plugins.demo.opts.user == true, "user plugin opts did not merge over the extra")
-assert(state.plugins.dashboard.enabled == false, "extra disabled_plugins did not apply")
+assert(state.plugins.dashboard == nil, "extra disabled_plugins did not apply")
 
 assert(config.groups.x == "+extra", "extra which-key group is missing")
 assert(state.keymap.demo_map ~= nil, "extra keymap is missing")

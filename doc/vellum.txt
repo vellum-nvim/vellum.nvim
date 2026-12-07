@@ -53,6 +53,41 @@ steps; `docs/architecture.md` lists the full order.
 
 setup() is idempotent: a second call warns and returns without doing work.
 
+VS Code profile ~
+                                                             *vellum-vscode*
+
+Inside vscode-neovim, use the dedicated profile instead of the full Neovim
+setup:
+
+>lua
+    if vim.g.vscode ~= nil then
+        require("vellum.vscode").setup({
+            plugins = {
+                luasnip = require("plugins.luasnip"),
+            },
+            keymaps = require("config.keymaps"),
+        })
+    else
+        require("vellum").setup({
+            preset = "balanced",
+            extras = { "lang.lua", "lang.python" },
+        })
+    end
+<
+
+`vellum.vscode.setup(opts)` selects the `vscode` preset (grug-far, hop,
+autopairs, surround), maps the LSP, git, terminal, file, and theme actions to
+VS Code, installs the extension clipboard and vim.notify, and loads only the
+core subset the editor needs: common options, commands, FileType defaults,
+and keymaps. It does not load the standalone UI, login-shell environment
+sync, clipboard option, auto-chdir, startup colorscheme, extras, LSP servers,
+or parsers. It accepts `plugins`, `plugin_overrides`, `disabled_plugins`,
+`keymaps`, `leader`, `localleader`, and `hooks`.
+
+The core setup() never checks g:vscode. The split is explicit: use
+|vellum-setup| for Neovim and `require("vellum.vscode").setup()` for
+vscode-neovim.
+
 ==============================================================================
 4. OPTIONS                                                   *vellum-options*
 
@@ -65,11 +100,14 @@ colorscheme             Default: "tokyonight"
                         Colorscheme applied at startup. The last selection is
                         cached in `stdpath("data")/colorscheme`.
 preset                  Default: "full"
-                        Plugin and parser preset: "full", "balanced", or
-                        "minimal". See |vellum-presets|.
+                        Plugin and parser preset: "full", "balanced",
+                        "minimal", or "vscode". The vscode preset is used
+                        by the vscode profile; it is not selected
+                        automatically. See |vellum-presets|.
 extras                  Default: {}
-                        Built-in extras such as "lang.python". Merge before
-                        the user options; see |vellum-extras|.
+                        Built-in extras such as "lang.python" or "lsp".
+                        Merge before the user options; see
+                        |vellum-extras|.
 startup_dir             Default: "~"
                         Working directory for Neovide. Ignored outside
                         Neovide and skipped when the directory is missing.
@@ -93,15 +131,20 @@ treesitter_parsers      Default: the 26 parsers in lua/vellum/config.lua
                         list wins over a preset and an extra's parsers.
 groups                  Default: b, c, g, h, l, q, s, t, u
                         which-key group labels.
-plugins                 Extra or overriding plugin sections. A section with
-                        an existing name keeps the default fields and
-                        deep-merges `opts`; set `replace = true` to replace
-                        the whole default section.
-disabled_plugins        Default sections to mark `enabled = false`.
-plugin_overrides        `name -> function(spec)` callbacks that mutate a
-                        built section before vim.pack.add().
-lsp                     Per-server overrides. Maps merge recursively and
-                        arrays are replaced.
+plugins                 Extra or overriding plugin sections. A new section
+                        is enabled automatically. A section with an existing
+                        name keeps the default fields and deep-merges `opts`;
+                        set `replace = true` to replace the whole default
+                        section. See |vellum-overrides|.
+disabled_plugins        Final list of sections to remove from the enabled
+                        set. Extras may contribute names; the user list runs
+                        last.
+plugin_overrides        `name -> function(spec, config)` callbacks that
+                        mutate a selected section before vim.pack.add(). They
+                        cannot add a section or pull in an excluded name.
+lsp                     Per-server overrides. Server registrations come from
+                        the language extras; maps merge recursively and
+                        arrays are replaced. See |vellum-lsp|.
 colorschemes            Extra or overriding colorscheme entries.
 keymaps                 Extra or overriding core mappings. `false` removes
                         a default mapping.
@@ -112,18 +155,29 @@ hooks.after_setup       Runs at the end of setup().
 
 Presets ~
                                                         *vellum-presets*
-full                    Default. The full plugin set and all 26 parsers.
-balanced                Same plugins, 20 common parsers; the starter uses
-                        this.
-minimal                 Core editing, treesitter, telescope, LSP, gitsigns,
-                        and which-key; disables dashboard, transparent,
-                        lualine, nvim-tree, scrollview, winsep, colorizer,
-                        hop, grug-far, neogit, render-markdown, and ufo; uses
-                        a nine-parser list.
 
-An explicit `treesitter_parsers` list wins over the preset. Preset-disabled
-plugins are merged into `disabled_plugins`; re-enable one with
-`plugin_overrides`. An unknown preset warns and falls back to "full".
+A preset is a positive list of plugin names. `extends` adds the parent's
+names; a preset never disables a plugin, so an excluded plugin is simply
+absent from state.plugins.
+
+full                    Default. Extends balanced; same 29 plugins and the
+                        default 26 parsers.
+balanced                Extends minimal and adds 12 plugins (29 total) with
+                        20 common parsers; the starter uses this.
+minimal                 Nine editing plugins plus eight colorschemes (17
+                        total) and a nine-parser list.
+vscode                  Layer 0: grug-far, hop, autopairs, and surround (4
+                        total), no parsers. Used by |vellum-vscode|; the
+                        core setup does not select it automatically.
+
+An explicit `treesitter_parsers` list wins over the preset and extras.
+Extras append their parsers only when the user did not pass an explicit
+list. An unknown preset warns and falls back to "full".
+
+To include an existing plugin that a preset excludes, choose a higher preset,
+add it through an extra's `enabled_plugins`, or define a new section under
+`plugins` (new sections are enabled automatically). `plugin_overrides`
+cannot enable a section.
 
 ==============================================================================
 5. OVERRIDES                                               *vellum-overrides*
@@ -160,8 +214,13 @@ defaults:
 <
 
 Set `replace = true` on a section to replace the whole default section, and
-`opts = false` to clear its default opts. `plugin_overrides` runs after the
-merge for arbitrary mutation and may return a replacement table:
+`opts = false` to clear its default opts. A new section name is enabled
+automatically and is not limited by the preset.
+
+`plugin_overrides` runs after the include set is selected, only for sections
+in that set; an excluded name is skipped silently. A callback may mutate the
+section and return a replacement table, but it cannot add a section or make
+an excluded one load. For example:
 
 >lua
     require("vellum").setup({
@@ -173,9 +232,9 @@ merge for arbitrary mutation and may return a replacement table:
     })
 <
 
-The loader supports these section fields: `enabled`, `version`, `main`,
-`opts`, `config`, `dependencies`, `init`, `build`, `lazy`, `event`, `ft`,
-`cmd`, `keys`, and `priority`.
+The loader supports these section fields: `version`, `main`, `opts`,
+`config`, `dependencies`, `init`, `build`, `lazy`, `event`, `ft`, `cmd`,
+`keys`, and `priority`.
 
 `lazy = true` controls when a plugin is loaded, not whether `vim.pack`
 installs it. The bundled colorschemes are lazy-loaded but installed with the
@@ -188,20 +247,53 @@ A `config` error marks the plugin as failed, keeps the traceback in
 ==============================================================================
 6. LSP                                                           *vellum-lsp*
 
-Vellum ships 16 server entries; none is enabled by default. Enable servers
-in setup():
+Core provides the LSP pipeline: Mason install and enable logic, blink.cmp
+capabilities, none-ls formatter sources, lspsaga and trouble keymaps,
+:VellumLsp, health checks, and :LspInfo. Core has no default server table;
+server registrations live in the language extras.
+
+The `lsp` extra enables the common plugin stack (mason, blink-cmp, null-ls,
+lspsaga, trouble, and fidget) and no server. Every language extra requires it.
+Enabling lang.python therefore enables the stack, registers pyright with its
+formatter, and appends the python parser:
 
 >lua
     require("vellum").setup({
+        extras = { "lang.python" },
+    })
+<
+
+A language extra enables its own server. To use a known but disabled entry,
+enable the matching language extra and turn it on through `lsp`:
+
+>lua
+    require("vellum").setup({
+        extras = { "lang.lua" },
+        lsp = { emmylua_ls = { enabled = true } },
+    })
+<
+
+emmylua_ls belongs to lang.lua and json-lsp belongs to lang.web; without the
+language extra the registration does not exist. Enable the lsp extra yourself
+when you only need the plugin stack, and add a completely custom server under
+`lsp` with setup.cmd and setup.filetypes:
+
+>lua
+    require("vellum").setup({
+        extras = { "lsp" },
         lsp = {
-            ["lua-language-server"] = { enabled = true },
-            pyright = { enabled = true },
+            my_server = {
+                enabled = true,
+                setup = { cmd = { "my-server" }, filetypes = { "lua" } },
+            },
         },
     })
 <
 
+An enabled server without the lsp extra schedules a warning.
+
 Each entry may set `enabled`, `setup` (table or function), `formatter`
-(string or list), and `managed_by_plugin`. The built-in entries:
+(string or list), and `managed_by_plugin`. The 16 registrations:
 
     bash-language-server (shfmt), clangd, css-lsp (prettier),
     emmet-ls, emmylua_ls (stylua), flutter, gopls (gofumpt),
@@ -210,8 +302,10 @@ Each entry may set `enabled`, `setup` (table or function), `formatter`
     pyright (ruff, ruff_format), rust, texlab (tex_fmt), tinymist,
     typescript-language-server (prettier)
 
-`flutter` and `rust` are started by flutter-tools and rustaceanvim
-(`managed_by_plugin = true`).
+flutter and rust are started by flutter-tools and rustaceanvim
+(managed_by_plugin = true). lang.flutter, lang.rust, and lang.typst enable
+their language plugins; other language extras only register the server and
+parser.
 
 Mason installs the packages for enabled entries on the first start. Vellum
 configures a server before Mason finishes installing it and enables it when
@@ -234,13 +328,15 @@ are set. Without them Vellum warns and skips that server.
         state, and startup time.
 
 :VellumConfig                                                 *:VellumConfig*
-        Open the merged config, LSP table, and plugin sections in a Lua
-        buffer. The buffer is read-only; edit your init.lua and restart.
+        Open the merged config, active preset and preset plugin list, LSP
+        table, and plugin sections in a Lua buffer. The buffer is read-only;
+        edit your init.lua and restart.
 
 :VellumLsp                                                       *:VellumLsp*
-        List enabled and available LSP servers with their formatters and,
-        when Mason is loaded, their installation state. Enable servers in
-        the `lsp` table passed to setup().
+        List enabled and available LSP registrations with their formatters
+        and, when Mason is loaded, their installation state. Enable a
+        language extra, or set enabled = true on a registration carried by
+        that extra.
 
 :VellumExtras                                               *:VellumExtras*
         List the built-in extras, their descriptions, and which ones are
@@ -258,7 +354,7 @@ are set. Without them Vellum warns and skips that server.
         change the UI.
 
 :VellumProfile                                               *:VellumProfile*
-        List loaded, lazy, disabled, and failed plugins. Failed plugins
+        List loaded, lazy, and failed plugins. Failed plugins
         show the first lines of their error. The window opens immediately;
         update ages are cached under `stdpath("cache")/vellum/` as one
         `profile-<hash>.json` per pack root, and only repositories whose git
@@ -338,8 +434,9 @@ committed. To roll back, restore the lockfile, restart, and run
 ==============================================================================
 8. EXTRAS                                                     *vellum-extras*
 
-An extra enables an LSP entry (with its formatter), adds parsers, and may
-ship plugin sections, keymaps, groups, or disabled plugins under one name:
+An extra adds plugin sections, turns existing sections on, adds parsers,
+registers LSP servers, and may contribute keymaps, groups, or disabled names
+under one name:
 
 >lua
     require("vellum").setup({
@@ -347,16 +444,31 @@ ship plugin sections, keymaps, groups, or disabled plugins under one name:
     })
 <
 
-Built-in extras:
+Supported fields: `plugins`, `enabled_plugins`, `requires`, `lsp`, `parsers`,
+`keymaps`, `groups`, and `disabled_plugins`.
+
+- `requires` expands dependency extras first (for example lang.python
+  requires lsp), exactly once; a cycle is an error.
+- `enabled_plugins` adds existing plugin definitions to the include set.
+  Unknown names warn and are skipped.
+- A new `plugins` section is enabled automatically; a section with an
+  existing name only changes that section's configuration.
+- `disabled_plugins` runs with the user list as the final disable.
+
+The 13 built-in extras:
+
+  Language (12):
   lang.bash, lang.c, lang.csharp, lang.flutter, lang.go, lang.lua,
   lang.python, lang.rust, lang.tex, lang.typescript, lang.typst, lang.web
+  lsp       the common LSP plugin stack; no server
 
 They ship with Vellum. Extras merge before user `plugins`, `lsp`, `keymaps`,
 and `groups`, so the user's config wins. An explicit `treesitter_parsers` list
-wins over an extra's parsers. `disabled_plugins` from the preset, the extras,
-and the user are combined; use `plugin_overrides` to re-enable a section.
-An unknown extra warns and is skipped. A module that exists but fails to load
-is an error instead of being reported as unknown. |:VellumExtras| lists them.
+wins over an extra's parsers. An unknown extra warns and is skipped. A module
+that exists but fails to load is an error instead of being reported as
+unknown. |:VellumExtras| lists them.
+
+VS Code support is not an extra; see |vellum-vscode|.
 
 ==============================================================================
 9. STARTER                                                   *vellum-starter*
@@ -394,16 +506,20 @@ Start with |:VellumInfo|, then |:VellumCheck|, then |:VellumHealth|.
   `:VellumClean` are missing: Vellum is running with --noplugin or
   `plugins = false`; those commands are registered only when the plugin
   loader runs.
-- No completion or diagnostics: no LSP server is enabled by default. Run
-  |:VellumLsp|, enable one in the `lsp` table, and restart once. Mason
-  installs it on that start and Vellum enables it when the install finishes.
+- No completion or diagnostics: no LSP server is registered by default.
+  Enable a language extra; it pulls in the lsp extra, registers its server,
+  and enables it. Mason installs it on that start and Vellum enables it when
+  the install finishes. For a custom server, add `extras = { "lsp" }` and
+  provide setup.cmd and setup.filetypes.
 - An update leaves old plugins on disk: run |:VellumClean| to preview them,
   then `:VellumClean!` to remove them.
 - A local checkout does not appear in |:VellumUpdate|: it is not managed by
   vim.pack; run `git pull` and restart Neovim.
-- `disabled_plugins`, `plugin_overrides`, or a custom `lsp` name that does
-  not match a known name produce a startup warning instead of failing
-  silently.
+- An unknown `disabled_plugins` or `enabled_plugins` name warns at startup.
+  `plugin_overrides` for a section outside the selected set is skipped
+  silently. An enabled `lsp` entry without the lsp extra also warns.
+- VS Code keymaps do nothing: use the |vellum-vscode| profile in the
+  vscode-neovim branch. The core setup() does not adapt to g:vscode.
 
 Notes ~
                                                            *vellum-notes*
@@ -411,9 +527,12 @@ Notes ~
 - With --noplugin (or `plugins = false`), plugins are not loaded or
   registered, but the core editor behavior, |:VellumInfo|, and
   |:VellumHealth| remain available.
+- state.plugins is the effective set. A plugin excluded by the preset or
+  removed by `disabled_plugins` is absent.
 - Blink uses the `default` snippet preset. A consumer that adds LuaSnip
-  should override `blink-cmp` as shown in |vellum-overrides|. Without a
-  built native library, Blink uses its Lua fuzzy matcher.
+  should override `blink-cmp` as shown in |vellum-overrides| when the lsp
+  extra (or a language extra) is enabled. Without a built native library,
+  Blink uses its Lua fuzzy matcher.
 - render-markdown renders Markdown in the buffer with WikiLink rendering
   enabled and LaTeX math rendering disabled: math rendering is slow
   without `utftex` or `latex2text`. Re-enable it with

@@ -34,36 +34,34 @@ if utils.is_wsl then
             end,
         })
     end
-elseif not utils.is_vscode then
+else
     vim.opt.clipboard = "unnamedplus"
 end
 
-if not utils.is_vscode then
-    vim.api.nvim_create_autocmd("BufEnter", {
-        group = vim.api.nvim_create_augroup("AutoChdir", { clear = true }),
-        callback = function()
-            if not config.auto_chdir then
-                return
-            end
+vim.api.nvim_create_autocmd("BufEnter", {
+    group = vim.api.nvim_create_augroup("AutoChdir", { clear = true }),
+    callback = function()
+        if not config.auto_chdir then
+            return
+        end
 
-            local exclude_filetype = config.chdir_exclude_filetype
-            if exclude_filetype == nil or type(exclude_filetype) ~= "table" then
-                exclude_filetype = { "NvimTree", "help" }
-            end
+        local exclude_filetype = config.chdir_exclude_filetype
+        if exclude_filetype == nil or type(exclude_filetype) ~= "table" then
+            exclude_filetype = { "NvimTree", "help" }
+        end
 
-            local exclude_buftype = config.chdir_exclude_buftype
-            if exclude_buftype == nil or type(exclude_buftype) ~= "table" then
-                exclude_buftype = { "terminal", "nofile" }
-            end
+        local exclude_buftype = config.chdir_exclude_buftype
+        if exclude_buftype == nil or type(exclude_buftype) ~= "table" then
+            exclude_buftype = { "terminal", "nofile" }
+        end
 
-            if utils.find(exclude_filetype, vim.bo.filetype) or utils.find(exclude_buftype, vim.bo.buftype) then
-                return
-            end
+        if utils.find(exclude_filetype, vim.bo.filetype) or utils.find(exclude_buftype, vim.bo.buftype) then
+            return
+        end
 
-            vim.api.nvim_set_current_dir(utils.get_root())
-        end,
-    })
-end
+        vim.api.nvim_set_current_dir(utils.get_root())
+    end,
+})
 
 if utils.is_windows then
     vim.api.nvim_create_autocmd("VimLeavePre", {

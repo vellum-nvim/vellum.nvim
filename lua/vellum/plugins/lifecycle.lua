@@ -5,15 +5,13 @@ local version = require("vellum.version")
 
 local M = {}
 
---- Names passed to `vim.pack.update()`: every enabled plugin plus Vellum itself
---- when it is installed by `vim.pack`.
+--- Names passed to `vim.pack.update()`: every configured plugin plus Vellum
+--- itself when it is installed by `vim.pack`.
 ---@return string[]
 function M.plugin_names()
     local names = {}
-    for name, plugin_state in pairs(state.profile.plugins) do
-        if plugin_state ~= "disabled" then
-            names[#names + 1] = name
-        end
+    for name in pairs(state.profile.plugins) do
+        names[#names + 1] = name
     end
 
     local vellum_name = version.pack_name()

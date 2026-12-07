@@ -62,12 +62,11 @@ local function check_plugins()
 
     local counts = info.plugin_counts()
     vim.health.info(
-        ("%d total, %d enabled, %d loaded, %d failed, %d disabled"):format(
+        ("%d total, %d enabled, %d loaded, %d failed"):format(
             counts.total,
             counts.enabled,
             counts.loaded,
-            counts.failed,
-            counts.disabled
+            counts.failed
         )
     )
 
@@ -85,7 +84,7 @@ local function check_lsp()
 
     local servers = info.enabled_lsp_servers()
     if #servers == 0 then
-        vim.health.info("No LSP server is enabled. Enable servers in the `lsp` table passed to setup().")
+        vim.health.info("No LSP server is enabled. Enable a language extra, or add a custom `lsp` entry.")
     else
         vim.health.info(("Enabled servers: %s"):format(table.concat(servers, ", ")))
     end

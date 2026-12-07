@@ -21,25 +21,16 @@ sections["flutter-tools"] = {
             },
         },
     },
-    enabled = function()
-        return state.lsp.flutter.enabled == true
-    end,
 }
 
 sections.rustaceanvim = {
     "mrcjkb/rustaceanvim",
     ft = "rust",
-    enabled = function()
-        return state.lsp.rust.enabled == true
-    end,
 }
 
 sections["typst-preview"] = {
     "chomosuke/typst-preview.nvim",
     ft = "typst",
-    enabled = function()
-        return state.lsp.tinymist.enabled == true
-    end,
     build = function()
         require("typst-preview").update()
     end,

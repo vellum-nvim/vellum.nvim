@@ -3,6 +3,7 @@ local root = vim.fs.dirname(vim.fs.dirname(source))
 vim.opt.rtp:prepend(root)
 
 require("vellum").setup({
+    extras = { "lsp" },
     plugins = {
         ["blink-cmp"] = {
             opts = { snippets = { preset = "luasnip" } },
@@ -13,7 +14,7 @@ require("vellum").setup({
             opts = { replaced = true },
         },
         telescope = {
-            enabled = false,
+            priority = 7,
         },
         demo = {
             "owner/demo",
@@ -36,7 +37,7 @@ assert(markdown[1] == "MeanderingProgrammer/render-markdown.nvim", "replacement 
 assert(markdown.opts.link == nil, "replace = true kept default opts")
 assert(markdown.opts.replaced == true, "replacement opts are missing")
 
-assert(state.plugins.telescope.enabled == false, "a field-only section override did not apply")
+assert(state.plugins.telescope.priority == 7, "a field-only section override did not apply")
 assert(state.plugins.telescope.cmd == "Telescope", "field-only merge lost the default cmd")
 
 assert(state.plugins.demo ~= nil, "new plugin section is missing")

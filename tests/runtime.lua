@@ -51,13 +51,13 @@ local saved_dependencies = state.profile.dependencies
 state.profile.plugins = {
     alpha = "loaded",
     dependency = "loaded",
-    beta = "disabled",
+    beta = "not loaded",
 }
 state.profile.dependencies = { dependency = true }
 local counts = require("vellum.info").plugin_counts()
 assert(counts.total == 2, ("plugin_counts counted dependencies (%d)"):format(counts.total))
 assert(counts.loaded == 1, "plugin_counts lost the loaded plugin")
-assert(counts.disabled == 1, "plugin_counts lost the disabled plugin")
+assert(counts.enabled == 2, "plugin_counts lost the pending plugin")
 state.profile.plugins = saved_plugins
 state.profile.dependencies = saved_dependencies
 

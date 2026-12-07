@@ -59,24 +59,6 @@ opt.foldlevelstart = 99
 opt.foldenable = false
 opt.laststatus = 3
 
-if not utils.is_vscode then
-    opt.number = true
-    opt.relativenumber = true
-    opt.cursorline = true
-    opt.colorcolumn = "80"
-    opt.signcolumn = "yes"
-    opt.termguicolors = true
-    opt.winborder = "rounded"
-    opt.showmode = false
-    opt.wrap = false
-
-    vim.api.nvim_create_autocmd("WinNew", {
-        callback = function()
-            vim.wo.wrap = false
-        end,
-    })
-end
-
 if utils.is_windows then
     -- Do not set 'shellslash': it changes argv handling for vim.system()
     -- and breaks tools that receive slash-prefixed options such as `/c`.

@@ -2,15 +2,13 @@ local M = {}
 
 local specs = {}
 local priorities = {}
-local config = require("vellum.config")
 local opts_resolver = require("vellum.plugins.opts")
 local state = require("vellum.state")
 local utils = require("vellum.core.utils")
-local is_vscode = utils.is_vscode
 
 --- Plugin sections keyed by their internal name. `state.plugins` only holds
---- top-level sections; dependencies are kept here so they never leak into
---- `:VellumConfig` or the plugin counts.
+--- effective top-level sections; dependencies are kept here so they never
+--- leak into `:VellumConfig` or the plugin counts.
 ---@type table<string, table>
 local sources = {}
 
@@ -45,19 +43,6 @@ local function resolve_version(version)
     return version
 end
 
----@param plugin table
----@return boolean
-local function is_enabled(plugin)
-    local enabled = plugin.enabled
-    if type(enabled) == "function" then
-        enabled = enabled()
-    end
-    if enabled == false then
-        return false
-    end
-    return not is_vscode or plugin.vscode == true
-end
-
 --- Register one section and, recursively, its dependencies.
 ---@param plugin table
 ---@param is_dependency boolean?
@@ -69,11 +54,6 @@ local function packadd(plugin, is_dependency, name)
         key = "__" .. plugin[1]
     end
     sources[key] = plugin
-
-    if not is_enabled(plugin) then
-        state.profile.plugins[pack_name] = "disabled"
-        return
-    end
 
     if is_dependency == true then
         if not top_level_packs[pack_name] then
@@ -133,19 +113,25 @@ local function packadd_once(name)
 end
 
 local function packadd_all_dependencies(source)
-    if type(source.dependencies) == "table" then
-        for _, dependency in ipairs(source.dependencies) do
-            if type(dependency) == "table" then
-                dependency = dependency[1]
-            end
-            local name = get_spec_name(dependency)
+    if type(source.dependencies) ~= "table" then
+        return
+    end
+
+    for _, dependency in ipairs(source.dependencies) do
+        local spec = dependency
+        if type(spec) == "string" then
+            spec = { spec }
+        end
+
+        if type(spec) == "table" then
+            local name = get_spec_name(spec[1])
+            packadd_once(name)
             if not top_level_packs[name] then
                 state.profile.plugins[name] = "loaded"
                 if state.profile.plugins_trigger[name] == nil then
                     state.profile.plugins_trigger[name] = { type = "dependency", value = get_spec_name(source[1]) }
                 end
             end
-            packadd_once(name)
         end
     end
 end
@@ -337,7 +323,7 @@ end
 function M.build_names()
     local names = {}
     for name, plugin in pairs(state.plugins) do
-        if plugin.build ~= nil and is_enabled(plugin) then
+        if plugin.build ~= nil then
             names[#names + 1] = name
         end
     end
@@ -353,9 +339,6 @@ function M.build(name)
     local plugin = state.plugins[name]
     if plugin == nil then
         return false, ("unknown plugin %q"):format(name)
-    end
-    if not is_enabled(plugin) then
-        return false, ("%s is disabled"):format(name)
     end
     if plugin.build == nil then
         return false, ("%s has no build step"):format(name)
@@ -757,50 +740,6 @@ vim.api.nvim_create_autocmd("User", {
         })
     end,
 })
-
-local function startup_colorscheme()
-    local pattern = "VellumAfter transparent"
-    local transparent = state.plugins.transparent
-    if is_vscode or (transparent and transparent.enabled == false) then
-        pattern = "VeryLazy"
-    end
-
-    vim.api.nvim_create_autocmd("User", {
-        once = true,
-        pattern = pattern,
-        callback = function()
-            if is_vscode then
-                vim.api.nvim_exec_autocmds("User", { pattern = "VellumAfter colorscheme" })
-                return
-            end
-
-            if not state.colorscheme then
-                state.colorscheme = config.colorscheme
-
-                local cache = vim.fs.joinpath(vim.fn.stdpath("data"), "colorscheme")
-                if vim.uv.fs_stat(cache) then
-                    local file = io.open(cache, "r")
-                    if file then
-                        state.colorscheme = file:read("*a")
-                        file:close()
-                    end
-                end
-            end
-
-            if not state.colorschemes[state.colorscheme] then
-                vim.notify(
-                    state.colorscheme .. " is not a valid colorscheme; falling back to " .. config.colorscheme,
-                    vim.log.levels.WARN
-                )
-                state.colorscheme = config.colorscheme
-            end
-
-            require("vellum.plugins.utils").colorscheme(state.colorscheme, false)
-        end,
-    })
-end
-
-startup_colorscheme()
 
 require("vellum.plugins.check")
 require("vellum.plugins.lifecycle")

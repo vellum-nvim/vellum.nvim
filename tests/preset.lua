@@ -16,14 +16,42 @@ for _, parser in ipairs(config.presets.minimal.treesitter_parsers) do
     assert(vim.tbl_contains(config.treesitter_parsers, parser), "missing minimal parser: " .. parser)
 end
 
-for _, name in ipairs({ "dashboard", "transparent", "lualine", "tree", "ufo", "render-markdown" }) do
-    assert(state.plugins[name] ~= nil, "preset plugin is missing: " .. name)
-    assert(state.plugins[name].enabled == false, "preset did not disable: " .. name)
+assert(#config.preset_plugins == 17, "minimal should enable 17 plugins")
+assert(vim.tbl_count(state.plugins) == 17, "state.plugins should hold only the effective 17 sections")
+
+for _, name in ipairs({
+    "colorizer",
+    "dashboard",
+    "grug-far",
+    "hop",
+    "lualine",
+    "neogit",
+    "render-markdown",
+    "scrollview",
+    "transparent",
+    "tree",
+    "ufo",
+    "winsep",
+    "blink-cmp",
+    "mason",
+    "fidget",
+}) do
+    assert(state.plugins[name] == nil, "minimal should exclude: " .. name)
 end
 
-for _, name in ipairs({ "telescope", "treesitter", "blink-cmp", "which-key" }) do
+for _, name in ipairs({
+    "autopairs",
+    "better-escape",
+    "gitsigns",
+    "indent-blankline",
+    "surround",
+    "telescope",
+    "todo-comments",
+    "treesitter",
+    "which-key",
+    "tokyonight",
+}) do
     assert(state.plugins[name] ~= nil, "kept plugin is missing: " .. name)
-    assert(state.plugins[name].enabled ~= false, "preset disabled a kept plugin: " .. name)
 end
 
 print("vellum preset ok")

@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping Vellum. The core is a Lua library for Neovim `0.12+`; built-in extras are data modules in the same repository.
+Thanks for helping Vellum. The core is a Lua library for Neovim `0.12+`; built-in extras are modules in the same repository.
 
 ## Development setup
 
@@ -45,12 +45,12 @@ To add a test, add `tests/<name>.lua` that prepends the repository to `runtimepa
 
 Extras live in `lua/vellum/extras/`:
 
-1. Add `lua/vellum/extras/lang/<name>.lua` returning a table with optional `plugins`, `lsp`, `parsers`, `keymaps`, `groups`, and `disabled_plugins`.
+1. Add `lua/vellum/extras/lang/<name>.lua` for a language extra, or `lua/vellum/extras/<name>.lua` for a host-integration extra. Return a table (or a function that returns one) with optional `plugins`, `enabled_plugins`, `requires`, `lsp`, `parsers`, `keymaps`, `groups`, and `disabled_plugins`.
 2. Add the name and a one-line description to `lua/vellum/extras/registry.lua`.
-3. Add a test under `tests/` that enables the extra and checks the merged LSP, parser, or plugin state.
+3. Add a test under `tests/` that enables the extra and checks the merged LSP, parser, plugin, keymap, or enabled state.
 4. Update the extras list in `README.md` and `doc/vellum.txt` if the public list changed.
 
-An extra is data, not a plugin. Do not add network calls or heavy setup work to an extra module.
+Most extras are data. `enabled_plugins` turns existing plugin sections on; `requires` pulls in another extra (every language extra requires `lsp`); a new `plugins` section is enabled automatically. Do not add network calls, host checks, or heavy setup work to an extra module. VS Code-specific behavior belongs in `lua/vellum/vscode/`; the core and extras must not branch on `vim.g.vscode`. A language extra must carry the complete server registration in its own `lsp` table: `enabled`, `setup`, `formatter`, and `managed_by_plugin`. Core has no default server table, so a registration that is not in the extra does not exist.
 
 ## Commits and PRs
 

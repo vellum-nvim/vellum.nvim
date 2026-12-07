@@ -80,7 +80,7 @@ function M.lines()
     if #enabled == 0 then
         lines[#lines + 1] = "  (none)"
         lines[#lines + 1] = ""
-        lines[#lines + 1] = "Enable servers in the `lsp` table passed to setup()."
+        lines[#lines + 1] = "Enable a language extra, or add a custom entry to the `lsp` table passed to setup()."
     end
 
     lines[#lines + 1] = ""
@@ -94,7 +94,7 @@ function M.lines()
 
     lines[#lines + 1] = ""
     lines[#lines + 1] =
-        "Enable a server in the `lsp` table and restart; Mason installs it and Vellum enables it in that session."
+        "Enable a language extra (it requires the `lsp` extra) and restart; Mason installs enabled servers."
 
     return lines
 end

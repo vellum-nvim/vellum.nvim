@@ -21,6 +21,7 @@ function M.snapshot()
         localleader = config.localleader,
         colorscheme = config.colorscheme,
         preset = config.preset,
+        preset_plugins = config.preset_plugins,
         startup_dir = config.startup_dir,
         max_file_size = config.max_file_size,
         auto_chdir = config.auto_chdir,

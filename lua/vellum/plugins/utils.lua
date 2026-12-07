@@ -31,12 +31,7 @@ utils.colorscheme = function(colorscheme_name, transparent)
 
     vim.api.nvim_exec_autocmds("User", { pattern = "VellumAfter colorscheme" })
 
-    if
-        transparent ~= false
-        and not require("vellum.core.utils").is_vscode
-        and state.plugins["transparent"] ~= nil
-        and state.plugins["transparent"].enabled ~= false
-    then
+    if transparent ~= false and state.plugins["transparent"] ~= nil then
         if colorscheme.transparent then
             ---@diagnostic disable-next-line: param-type-mismatch
             pcall(vim.cmd, "TransparentEnable")

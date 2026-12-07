@@ -4,6 +4,35 @@ All notable changes to Vellum are documented here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+### Added
+
+- The built-in `lsp` extra enables the common LSP plugin stack (Mason, Blink, none-ls, lspsaga, trouble, fidget) without registering a server. Every language extra requires it.
+- Extra fields `requires` and `enabled_plugins`: `requires` resolves dependency extras first, and `enabled_plugins` enables existing plugin sections.
+- `require("vellum.vscode").setup(opts)`: a first-class VS Code profile that selects the `vscode` preset, installs the VS Code keymaps, clipboard, and notifications, and loads only a minimal core subset. It does not load the standalone UI, shell sync, clipboard option, auto-chdir, theme, extras, LSP, or parsers.
+- The `vscode` preset (layer 0: grug-far, hop, autopairs, surround) is part of the core `config.presets`; only the VS Code profile uses it.
+- Presets expose positive `plugins` lists and `extends` chains; `config.preset_plugins` records the resolved set and `:VellumConfig` shows it.
+
+### Changed
+
+- Plugin enablement is one pipeline: preset names, then extra `enabled_plugins` and new sections, then the final `disabled_plugins`. `state.plugins` holds only the effective sections.
+- `plugin_overrides` runs only for selected sections, cannot add or enable a plugin, and skips excluded names silently.
+- The 16 LSP server registrations moved from `lua/vellum/lsp/lsp.lua` into the matching `lang.*` extras. `state.lsp` comes only from extras and user overrides; a language extra enables the shared LSP stack and its own server.
+- `lang.flutter`, `lang.rust`, and `lang.typst` enable flutter-tools, rustaceanvim, and typst-preview through `enabled_plugins`.
+- VS Code support is a separate profile now. The core `setup()` no longer branches on `vim.g.vscode`, and extras stay host-agnostic.
+- `:VellumInfo` and `:VellumConfig` report the effective plugin set in `--noplugin` sessions too.
+
+### Removed
+
+- `config.presets.*.disabled_plugins` and the preset-to-`disabled_plugins` merge.
+- `plugin_filter`, `config.plugin_filters`, and the pack loader filter loop.
+- `lua/vellum/lsp/lsp.lua`; custom servers now need `setup.cmd` and `setup.filetypes`.
+- The `vscode` extra and the extra fields `presets` and `apply`.
+- The `enabled` plugin-section field, the `disabled_features` setup option, and dependency-level `enabled` handling. The VS Code profile composes a minimal core instead of loading the full setup and switching parts off.
+
+### Fixed
+
+- A dependency is marked loaded only after its `packadd` succeeds.
+
 ## [0.1.1] - 2026-12-07
 
 ### Changed

@@ -137,7 +137,6 @@ function M.build(vellum_config, state)
 
     config["grug-far"] = {
         "MagicDuck/grug-far.nvim",
-        vscode = true,
         opts = {
             startInInsertMode = true,
             windowCreationCommand = "tabnew %",
@@ -149,7 +148,6 @@ function M.build(vellum_config, state)
 
     config.hop = {
         "smoka7/hop.nvim",
-        vscode = true,
         main = "hop",
         opts = function()
             return {
@@ -266,7 +264,6 @@ function M.build(vellum_config, state)
 
     config.autopairs = {
         "windwp/nvim-autopairs",
-        vscode = true,
         event = "InsertEnter",
         main = "nvim-autopairs",
         opts = {},
@@ -531,7 +528,6 @@ function M.build(vellum_config, state)
 
     config.surround = {
         "kylechui/nvim-surround",
-        vscode = true,
         event = "VellumLoad",
     }
 

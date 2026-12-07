@@ -1,6 +1,9 @@
 return {
+    requires = { "lsp" },
     lsp = {
-        clangd = { enabled = true },
+        clangd = {
+            enabled = true,
+        },
     },
     parsers = { "c", "cpp" },
 }
