@@ -6,7 +6,7 @@ Vellum targets Neovim's `vim.pack` workflow and is supported on Linux, macOS, an
 
 | Vellum | Neovim | vim.pack | Platforms |
 | --- | --- | --- | --- |
-| `0.1.x` | `0.12.0` or newer | required | Linux, macOS, Windows |
+| `0.2.x` | `0.12.0` or newer | required | Linux, macOS, Windows |
 | later `0.x` | latest stable Neovim at release time | required | same platforms |
 
 - `vim.pack` is still experimental in Neovim. A Neovim release that changes it may require a Vellum minor release even if Vellum's own API is unchanged.
@@ -70,6 +70,6 @@ Internals under `lua/vellum/config/`, `lua/vellum/loader/`, `lua/vellum/plugins/
 
 ## Pinning
 
-- Pin Vellum with `vim.pack.add({ ..., version = vim.version.range("0.1") })` or an exact tag/commit.
+- Pin Vellum with `vim.pack.add({ ..., version = vim.version.range("0.2") })` or an exact tag/commit.
 - Commit `nvim-pack-lock.json` for reproducible plugin revisions.
 - For the update and rollback procedure, see the "Updates and rollback" section of [doc/vellum.txt](../doc/vellum.txt).

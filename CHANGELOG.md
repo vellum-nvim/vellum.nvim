@@ -4,6 +4,8 @@ All notable changes to Vellum are documented here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-08
+
 ### Added
 
 - The built-in `lsp` extra enables the common LSP plugin stack (Mason, Blink, none-ls, lspsaga, trouble, fidget) without registering a server. Every language extra requires it.
@@ -75,5 +77,6 @@ All notable changes to Vellum are documented here. The format follows [Keep a Ch
 - `ruff_format` now resolves to the `ruff` Mason package instead of producing a registry lookup error.
 - Floating windows now center on the whole editor instead of the current window and account for the border; terminal floats reuse the same helper.
 
+[0.2.0]: https://github.com/vellum-nvim/vellum.nvim/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/vellum-nvim/vellum.nvim/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/vellum-nvim/vellum.nvim/releases/tag/v0.1.0
