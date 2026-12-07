@@ -32,7 +32,7 @@ Omitted: `docs/reference/` (the help file is the reference), `docs/adr/` (no dec
 
 - `lazy = true` colorschemes are still installed with the rest of the plugin set; only loading is lazy.
 - `:VellumUpdate mason` cannot configure a server that was enabled by editing the config without restarting Neovim; the normal first-load path does enable installs in the same session.
-- The lazy-trigger machinery (event/ft/keys/cmd), `:VellumUpdate`/`:VellumClean`, `:VellumProfile`, and `:VellumCheck` still have limited coverage; the runtime test covers float centering, setup retry, `:VellumRepeat`, `utils.system`, dependency counts, and the config snapshot.
+- The lazy-trigger machinery (event/ft/keys/cmd), `:VellumUpdate`/`:VellumClean`, `:VellumProfile`, and `:VellumCheck` are covered with stubbed `vim.pack` checkouts; no test installs a real plugin tree or runs a real update against a remote repository.
 
 ## Pending decisions
 

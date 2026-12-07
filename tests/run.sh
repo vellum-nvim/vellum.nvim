@@ -1,37 +1,54 @@
 #!/usr/bin/env bash
-# Run every self-contained test under tests/.
+# Run every self-contained test under tests/ in an isolated Neovim instance.
 #
-# Each `tests/<name>.lua` prepends the repository to the runtime path, calls
-# `setup()` with its own options, asserts, and calls `qa!` on success. Adding a
-# test file is enough; no CI or script change is needed.
+# Each test file calls `qa!` on success; `-c "cq"` makes a failed assertion
+# exit non-zero. The runner provides a throwaway `stdpath` and `NVIM_APPNAME`
+# so a test can never install or update a real plugin.
 
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
 nvim_bin="${NVIM:-nvim}"
-shopt -s nullglob
 
-test_files=(tests/*.lua)
-if [ "${#test_files[@]}" -eq 0 ]; then
-    echo "no tests/*.lua files found" >&2
-    exit 1
+if [ "$#" -gt 0 ]; then
+    test_files=("$@")
+else
+    test_files=()
+    while IFS= read -r test_file; do
+        test_files[${#test_files[@]}]="$test_file"
+    done < <(find tests -name '*.lua' ! -path 'tests/support/*' ! -path 'tests/fixtures/*' | sort)
 fi
+
+work="$(mktemp -d)"
+work_abs="$(cd "$work" && { pwd -W 2>/dev/null || pwd -P; })"
+export NVIM_APPNAME="vellum-test-$$"
+export XDG_CONFIG_HOME="$work_abs/config"
+export XDG_DATA_HOME="$work_abs/data"
+export XDG_CACHE_HOME="$work_abs/cache"
+export XDG_STATE_HOME="$work_abs/state"
+trap 'rm -rf "$work"' EXIT
 
 total=0
 failed=0
 
 for test_file in "${test_files[@]}"; do
+    case "$test_file" in
+        tests/support/* | tests/fixtures/*) continue ;;
+    esac
+
     total=$((total + 1))
     echo "==> ${test_file}"
 
-    # The test exits with `qa!` when it passes. If it fails, the following
-    # `-c "cq"` runs and makes Neovim exit non-zero. `-u NONE` keeps each test
-    # isolated from the user's config; the test bootstraps Vellum itself.
-    if ! "$nvim_bin" --headless --noplugin -u NONE -c "luafile $test_file" -c "cq"; then
+    if ! "$nvim_bin" --headless -u NONE -c "luafile $test_file" -c "cq"; then
         failed=$((failed + 1))
     fi
 done
+
+if [ "$total" -eq 0 ]; then
+    echo "no tests found under tests/" >&2
+    exit 1
+fi
 
 if [ "$failed" -ne 0 ]; then
     echo "${failed} of ${total} test(s) failed" >&2

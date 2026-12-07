@@ -15,3 +15,11 @@ vim.api.nvim_create_autocmd("WinNew", {
         vim.wo.wrap = false
     end,
 })
+
+vim.api.nvim_create_autocmd("CmdwinEnter", {
+    callback = function()
+        vim.cmd("startinsert")
+        vim.wo.number = false
+        vim.wo.relativenumber = false
+    end,
+})

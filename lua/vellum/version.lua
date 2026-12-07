@@ -16,17 +16,28 @@ function M.neovim_is_supported()
     return vim.version.ge(vim.version(), M.min_neovim)
 end
 
+--- Root directory of the loaded Vellum checkout.
+--- A checkout loaded through the runtime path has no pack name even when other
+--- plugins are managed by `vim.pack`.
+---@return string|nil
+function M.root()
+    local init = vim.api.nvim_get_runtime_file("lua/vellum/init.lua", false)[1]
+    if init == nil then
+        return nil
+    end
+    return vim.fs.normalize(vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(init))))
+end
+
 --- Find the `vim.pack` name of the loaded Vellum checkout.
 --- A local development checkout is loaded from the runtime path instead, so it
 --- has no pack name even when other plugins are managed by `vim.pack`.
 ---@return string|nil name
 function M.pack_name()
-    local init = vim.api.nvim_get_runtime_file("lua/vellum/init.lua", false)[1]
-    if init == nil then
+    local root = M.root()
+    if root == nil then
         return nil
     end
 
-    local root = vim.fs.normalize(vim.fs.dirname(vim.fs.dirname(vim.fs.dirname(init))))
     local ok, plugins = pcall(vim.pack.get)
     if not ok then
         return nil

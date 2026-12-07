@@ -1,4 +1,10 @@
+--- Vellum's composition root.
+---
+--- `require("vellum")` builds a table; only `setup()` merges config, loads the
+--- core, registers the loader, and registers commands. Every other module is
+--- side-effect free on require.
 local config = require("vellum.config")
+local lsp_util = require("vellum.lsp.util")
 local state = require("vellum.state")
 
 local M = {
@@ -19,29 +25,30 @@ end
 local function merge_lsp()
     state.lsp = vim.deepcopy(config.lsp or {})
 
-    local has_enabled_server = false
-    for _, server in pairs(state.lsp) do
-        if type(server) == "table" and server.enabled == true then
-            has_enabled_server = true
-            break
-        end
+    if #lsp_util.enabled_servers(state.lsp) == 0 then
+        return
     end
 
-    if has_enabled_server and not vim.tbl_contains(config.extras or {}, "lsp") then
+    if not vim.tbl_contains(config.extras or {}, "lsp") then
         warn('LSP servers are enabled but the lsp extra is not; add extras = { "lsp" } or a language extra')
     end
 end
 
 local function merge_colorschemes()
-    local defaults = require("vellum.plugins.colorscheme")
-    for name, spec in pairs(config.colorschemes or {}) do
-        defaults[name] = spec
+    local variants = {}
+    for name, variant in pairs(require("vellum.plugins.colorschemes").variants) do
+        variants[name] = variant
     end
-    state.colorschemes = defaults
+    for name, spec in pairs(config.colorschemes or {}) do
+        variants[name] = spec
+    end
+    state.colorschemes = variants
 end
 
+--- Build the effective plugin table from the declarations, extras, user
+--- sections, the preset include set, overrides, and `disabled_plugins`.
 local function build_plugins()
-    local definitions = require("vellum.plugins.config").build(config, state)
+    local definitions = require("vellum.plugins.specs").build(config, state)
     local extra_plugins = config.extra_plugins or {}
     local user_plugins = config.plugins or {}
 
@@ -110,16 +117,19 @@ local function build_plugins()
 end
 
 local neovim_profile = {
+    lifecycle_commands = true,
     load_core = function()
         require("vellum.core.init").load()
     end,
     after_pack = function()
-        require("vellum.plugins.theme")
+        require("vellum.plugins.theme").start()
     end,
 }
 
+---@param opts table
+---@param profile table
 local function run(opts, profile)
-    config.merge_extras(opts.extras)
+    config.apply_extras(require("vellum.extras").resolve(opts.extras))
     config.merge(opts)
 
     if config.preset_warning then
@@ -159,7 +169,8 @@ local function run(opts, profile)
         end
     end
 
-    if utils.noplugin or opts.plugins == false then
+    local plugins_enabled = not (utils.noplugin or opts.plugins == false)
+    if not plugins_enabled then
         state.keymap.plugin_profile = nil
     end
 
@@ -184,8 +195,11 @@ local function run(opts, profile)
         ft_module.set(pattern, callback)
     end
 
-    if not (utils.noplugin or opts.plugins == false) then
-        require("vellum.plugins.pack")
+    if plugins_enabled then
+        require("vellum.loader").register(state.plugins)
+        if profile.lifecycle_commands then
+            require("vellum.commands.lifecycle").register()
+        end
         if profile.after_pack ~= nil then
             profile.after_pack()
         end
@@ -196,6 +210,9 @@ local function run(opts, profile)
     end
 end
 
+---@param opts table?
+---@param profile table
+---@return table
 local function setup_with(opts, profile)
     opts = opts or {}
 
@@ -217,6 +234,9 @@ local function setup_with(opts, profile)
     return M
 end
 
+--- The only public entry point.
+---@param opts table?
+---@return table
 function M.setup(opts)
     return setup_with(opts, neovim_profile)
 end

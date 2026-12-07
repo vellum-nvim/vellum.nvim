@@ -78,11 +78,13 @@ setup:
 `vellum.vscode.setup(opts)` selects the `vscode` preset (grug-far, hop,
 autopairs, surround), maps the LSP, git, terminal, file, and theme actions to
 VS Code, installs the extension clipboard and vim.notify, and loads only the
-core subset the editor needs: common options, commands, FileType defaults,
-and keymaps. It does not load the standalone UI, login-shell environment
-sync, clipboard option, auto-chdir, startup colorscheme, extras, LSP servers,
-or parsers. It accepts `plugins`, `plugin_overrides`, `disabled_plugins`,
-`keymaps`, `leader`, `localleader`, and `hooks`.
+core subset the editor needs: common options, the read-only observability
+commands, FileType defaults, and keymaps. It does not register the terminal,
+misc, or lifecycle commands, and it does not load the standalone UI,
+login-shell environment sync, clipboard option, auto-chdir, startup
+colorscheme, extras, LSP servers, or parsers. It accepts `plugins`,
+`plugin_overrides`, `disabled_plugins`, `keymaps`, `leader`, `localleader`,
+and `hooks`.
 
 The core setup() never checks g:vscode. The split is explicit: use
 |vellum-setup| for Neovim and `require("vellum.vscode").setup()` for
@@ -126,7 +128,8 @@ chdir_exclude_filetype  Default: "NvimTree", "help"
                         Filetypes excluded from auto-chdir.
 chdir_exclude_buftype   Default: "terminal", "nofile"
                         Buftypes excluded from auto-chdir.
-treesitter_parsers      Default: the 26 parsers in lua/vellum/config.lua
+treesitter_parsers      Default: the 26 parsers in
+                        lua/vellum/config/defaults.lua
                         Parser list passed to nvim-treesitter. An explicit
                         list wins over a preset and an extra's parsers.
 groups                  Default: b, c, g, h, l, q, s, t, u
@@ -391,7 +394,8 @@ are set. Without them Vellum warns and skips that server.
         confirmation, or only the named ones.
 
 :VellumColorscheme {name}                              *:VellumColorscheme*
-        Switch and cache a colorscheme. Completion lists the 21 variants.
+        Switch and cache a colorscheme. Completion lists the 21 variants;
+        their ids are stable (for example `everforest-dark`).
 
 :VellumTerm [args]                                             *:VellumTerm*
         Open or toggle a terminal. The first argument is an id, followed by
@@ -504,8 +508,9 @@ Start with |:VellumInfo|, then |:VellumCheck|, then |:VellumHealth|.
   Lua matcher and does not show the build warning.
 - `:VellumProfile`, `:VellumUpdate`, `:VellumBuild`, `:VellumCheck`, and
   `:VellumClean` are missing: Vellum is running with --noplugin or
-  `plugins = false`; those commands are registered only when the plugin
-  loader runs.
+  `plugins = false`, or the |vellum-vscode| profile is in use; those
+  commands are registered only by the Neovim profile when the plugin loader
+  runs.
 - No completion or diagnostics: no LSP server is registered by default.
   Enable a language extra; it pulls in the lsp extra, registers its server,
   and enables it. Mason installs it on that start and Vellum enables it when
@@ -540,6 +545,11 @@ Notes ~
   through `plugin_overrides` (|vellum-overrides|). If you use
   obsidian.nvim, disable its UI (`ui = { enable = false }`) so the two
   renderers do not compete.
+- The `transparent` section patches vim.api.nvim_get_hl and
+  vim.api.nvim_set_hl while it is active so other plugins see the original
+  `Normal` colors. The patch lives in
+  lua/vellum/plugins/runtime/transparent.lua; call
+  `require("vellum.plugins.runtime.transparent").restore()` to remove it.
 
 ==============================================================================
 12. CHANGELOG                                               *vellum-changelog*

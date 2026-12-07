@@ -21,6 +21,9 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         neovim: [v0.12.6]
+        include:
+          - os: ubuntu-latest
+            neovim: v0.12.0
 
     steps:
       - name: Check out the repository
@@ -51,3 +54,7 @@ jobs:
         if: runner.os == 'Linux'
         shell: bash
         run: git diff --exit-code -- doc/tags
+
+      - name: Check health
+        shell: bash
+        run: nvim --headless -u NONE -c "lua vim.opt.rtp:append(vim.fn.getcwd())" -c "checkhealth vellum" -c "qa!"

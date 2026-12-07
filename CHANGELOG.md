@@ -14,6 +14,11 @@ All notable changes to Vellum are documented here. The format follows [Keep a Ch
 
 ### Changed
 
+- The internal module tree was rebuilt around explicit layers: `config/`, `loader/`, `plugins/`, `commands/`, `ui/`, `lsp/`, `core/`, `extras/`, `vscode/`, and `health/`. Modules no longer install plugins or register commands when they are required; `setup()` owns those effects. There are no compatibility shims for the old paths.
+- Plugin sections are identified by their section name everywhere; the `vim.pack` repository name is derived inside the loader. `:VellumUpdate`, `:VellumClean`, and `:VellumProfile` resolve the same handle.
+- The VS Code profile now registers the read-only observability commands only; terminal, misc, and lifecycle commands are not available there.
+- Colorscheme variant ids are stable labels: `everforest-dark` and `everforest-light` replace the emoji ids. `label` is display-only; a cached old id warns and falls back to the configured default.
+- The `transparent` highlight patch is isolated in a runtime module with a documented restore path.
 - Plugin enablement is one pipeline: preset names, then extra `enabled_plugins` and new sections, then the final `disabled_plugins`. `state.plugins` holds only the effective sections.
 - `plugin_overrides` runs only for selected sections, cannot add or enable a plugin, and skips excluded names silently.
 - The 16 LSP server registrations moved from `lua/vellum/lsp/lsp.lua` into the matching `lang.*` extras. `state.lsp` comes only from extras and user overrides; a language extra enables the shared LSP stack and its own server.
@@ -28,10 +33,16 @@ All notable changes to Vellum are documented here. The format follows [Keep a Ch
 - `lua/vellum/lsp/lsp.lua`; custom servers now need `setup.cmd` and `setup.filetypes`.
 - The `vscode` extra and the extra fields `presets` and `apply`.
 - The `enabled` plugin-section field, the `disabled_features` setup option, and dependency-level `enabled` handling. The VS Code profile composes a minimal core instead of loading the full setup and switching parts off.
+- The `<leader>uu` undotree mapping. Vellum never bundled the plugin, so the mapping could not work; define it in your own keymaps with your own plugin section.
+- The old internal module paths listed in `docs/compatibility.md`; no compatibility shims are kept.
 
 ### Fixed
 
 - A dependency is marked loaded only after its `packadd` succeeds.
+- `:VellumUpdate` and `:VellumClean` now pass `vim.pack` repository names, so plugins whose section name differs from their repository name (`mason` → `mason.nvim`) are updated and removed correctly.
+- `:VellumUpdate mason`, `:VellumUpdate parsers`, and the automatic post-update sync now run; they previously looked up section names in a pack-name table and reported the plugins as not registered.
+- Mason no longer waits for `VellumAfter blink-cmp`, and its Blink capabilities are optional, so disabling Blink no longer stops LSP setup.
+- Indent-blankline no longer waits for the treesitter event, so disabling treesitter no longer silently disables it.
 
 ## [0.1.1] - 2026-12-07
 

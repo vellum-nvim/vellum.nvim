@@ -12,6 +12,7 @@ M.keymaps = {
     horizontal_terminal = false,
     close_terminal = false,
     lazygit = false,
+    plugin_profile = false,
 
     format_buffer = { "n", "<leader>lf", action("editor.action.formatDocument") },
     format_selection = { "v", "<leader>lf", action("editor.action.formatSelection") },

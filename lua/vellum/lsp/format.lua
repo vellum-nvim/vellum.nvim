@@ -1,4 +1,5 @@
 local state = require("vellum.state")
+local util = require("vellum.lsp.util")
 
 return {
     ["null-ls"] = {
@@ -13,31 +14,22 @@ return {
             local builtins = require("null-ls.builtins._meta.formatting")
 
             local sources = {}
-            local server_names = vim.tbl_keys(state.lsp)
-            table.sort(server_names)
-            for _, name in ipairs(server_names) do
-                local config = state.lsp[name]
-                if type(config) == "table" and config.enabled == true then
-                    local formatters = config.formatter
-                    if type(formatters) == "string" then
-                        formatters = { formatters }
+            for _, name in ipairs(util.enabled_servers(state.lsp)) do
+                for _, formatter in ipairs(util.formatters(state.lsp[name])) do
+                    local base
+                    if builtins[formatter] ~= nil then
+                        base = "null-ls.builtins.formatting."
+                    else
+                        base = "none-ls.formatting."
                     end
-                    for _, formatter in ipairs(formatters or {}) do
-                        local base
-                        if builtins[formatter] ~= nil then
-                            base = "null-ls.builtins.formatting."
-                        else
-                            base = "none-ls.formatting."
-                        end
-                        local ok, source = pcall(require, base .. formatter)
-                        if ok and source then
-                            sources[#sources + 1] = source
-                        elseif not ok then
-                            vim.notify(
-                                ("vellum: could not load formatter %q for %s: %s"):format(formatter, name, source),
-                                vim.log.levels.WARN
-                            )
-                        end
+                    local ok, source = pcall(require, base .. formatter)
+                    if ok and source then
+                        sources[#sources + 1] = source
+                    elseif not ok then
+                        vim.notify(
+                            ("vellum: could not load formatter %q for %s: %s"):format(formatter, name, source),
+                            vim.log.levels.WARN
+                        )
                     end
                 end
             end

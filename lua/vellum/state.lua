@@ -1,3 +1,6 @@
+--- Runtime state shared across layers.
+--- Only data that more than one module reads belongs here; feature-local
+--- state stays in the module that owns it.
 local state = {
     symbols = {},
     keymap = {},
@@ -10,16 +13,10 @@ local state = {
     profile = {
         plugins = {},
         plugins_trigger = {},
-        plugins_state = {},
         dependencies = {},
         errors = {},
         startup_time = nil,
     },
-    startup_time = nil,
-    undotree_buffer = nil,
-    telescope_split = nil,
-    transparent_augroup = nil,
-    transparent_autocmd = nil,
 }
 
 return state

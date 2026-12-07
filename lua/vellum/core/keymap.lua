@@ -1,4 +1,3 @@
-local state = require("vellum.state")
 local terminal = require("vellum.core.terminal")
 local utils = require("vellum.core.utils")
 
@@ -116,21 +115,6 @@ local function undo()
     end
 end
 
-local function undotree_toggle()
-    local ok, undotree = pcall(require, "undotree")
-    if not ok then
-        vim.cmd("packadd nvim.undotree")
-        undotree = require("undotree")
-    end
-    if state.undotree_buffer == nil then
-        undotree.open()
-        state.undotree_buffer = vim.api.nvim_get_current_buf()
-    else
-        vim.api.nvim_buf_delete(state.undotree_buffer, {})
-        state.undotree_buffer = nil
-    end
-end
-
 local terminal_command
 if not utils.is_windows then
     terminal_command = "<Cmd>split | terminal<CR>"
@@ -205,7 +189,6 @@ local keymaps = {
     normal_mode_in_terminal_another = { "t", "<M-s>", "<C-\\><C-n>" },
     save_file = { { "n", "i", "v" }, "<C-s>", save_file },
     undo = { { "n", "i", "v" }, "<C-z>", undo },
-    undotree = { "n", "<leader>uu", undotree_toggle },
     visual_line = { "n", "V", "0v$" },
 
     toggle_wrap = {

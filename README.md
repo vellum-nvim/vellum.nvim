@@ -122,7 +122,7 @@ else
 end
 ```
 
-`vellum.vscode.setup()` selects the `vscode` preset (grug-far, hop, autopairs, surround), maps LSP, git, terminal, file, and theme actions to VS Code, installs the extension clipboard and notifications, and loads only the core subset the editor needs. It does not load the standalone UI, shell sync, clipboard option, auto-chdir, theme, extras, LSP, or treesitter parsers, so those configuration blocks stay in the Neovim branch. The core `setup()` never checks `vim.g.vscode`; the split is explicit at the entrypoint.
+`vellum.vscode.setup()` selects the `vscode` preset (grug-far, hop, autopairs, surround), maps LSP, git, terminal, file, and theme actions to VS Code, installs the extension clipboard and notifications, and loads only the core subset the editor needs. It registers the read-only observability commands (`:VellumInfo`, `:VellumConfig`, `:VellumLsp`, `:VellumExtras`, `:VellumAbout`, and `:VellumHealth`) but not the updater, profile, terminal, or misc commands. It does not load the standalone UI, shell sync, clipboard option, auto-chdir, theme, extras, LSP, or treesitter parsers, so those configuration blocks stay in the Neovim branch. The core `setup()` never checks `vim.g.vscode`; the split is explicit at the entrypoint.
 
 ## What is included
 
