@@ -24,6 +24,10 @@ Vellum targets Neovim's `vim.pack` workflow and is supported on Linux, macOS, an
 - Patch releases do not intentionally break the public API: `setup()` options, command names, `extras` names, and the plugin section schema.
 - Deprecations are announced in `CHANGELOG.md` at least one minor release before removal, when practical.
 
+The Neovim `0.13` requirement is a documented `0.x` breaking change:
+
+- Vellum `0.3.0` and later require Neovim `0.13.0` or newer. Update Neovim before updating Vellum; `:checkhealth vellum` reports whether the running Neovim meets the minimum.
+
 The enablement refactor is a documented `0.x` breaking change:
 
 - `config.preset.disabled_plugins` is removed; presets list plugins positively. Move a custom preset to a positive `plugins` list or use a higher preset.
@@ -49,7 +53,7 @@ The structure refactor is a documented `0.x` breaking change:
 
 To upgrade an existing `0.1.x` configuration:
 
-1. Update the Vellum checkout and restart Neovim.
+1. Update Neovim to `0.13.0` or newer, then update the Vellum checkout and restart Neovim.
 2. Replace a `colorscheme` option or a previous selection that used an old everforest id with `everforest-dark` or `everforest-light`.
 3. Move any direct `require` of a removed internal module to the documented command or option; no compatibility shim is provided.
 4. Re-add a personal undotree mapping if you relied on `<leader>uu`.
@@ -71,5 +75,5 @@ Internals under `lua/vellum/config/`, `lua/vellum/loader/`, `lua/vellum/plugins/
 ## Pinning
 
 - Pin Vellum with `vim.pack.add({ ..., version = vim.version.range("0.3") })` or an exact tag/commit.
-- Commit `nvim-pack-lock.json` for reproducible plugin revisions.
+- Commit the lockfile at the path from the `'packlockfile'` option (by default `nvim-pack-lock.json`) for reproducible plugin revisions.
 - For the update and rollback procedure, see the "Updates and rollback" section of [doc/vellum.txt](../doc/vellum.txt).

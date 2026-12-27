@@ -493,8 +493,9 @@ The minimum Neovim version is declared in `lua/vellum/version.lua` and
 checked by |:VellumHealth|. Versioning, deprecation, and platform policy live
 in `docs/compatibility.md`; release notes live in `CHANGELOG.md`.
 
-Pin Vellum with a version range in vim.pack.add() and commit
-`nvim-pack-lock.json`; see |vellum-update| for the rollback procedure.
+Pin Vellum with a version range in vim.pack.add() and commit the lockfile
+at the path from the 'packlockfile' option (by default
+`nvim-pack-lock.json`); see |vellum-update| for the rollback procedure.
 
 ==============================================================================
 11. TROUBLESHOOTING                                 *vellum-troubleshooting*
