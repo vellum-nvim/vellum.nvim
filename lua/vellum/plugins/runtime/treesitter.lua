@@ -68,20 +68,22 @@ function M.setup(opts)
     end
 
     local group = vim.api.nvim_create_augroup("NvimTreesitterFt", { clear = true })
-    vim.api.nvim_create_autocmd("FileType", {
-        group = group,
-        pattern = pattern,
-        callback = function(ev)
-            local max_filesize = config.max_file_size
-            local ok, stats = pcall(vim.uv.fs_stat, vim.api.nvim_buf_get_name(ev.buf))
-            if not (ok and stats and stats.size > max_filesize) then
-                vim.treesitter.start()
-                if vim.bo.filetype ~= "dart" then
-                    vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+    if #pattern > 0 then
+        vim.api.nvim_create_autocmd("FileType", {
+            group = group,
+            pattern = pattern,
+            callback = function(ev)
+                local max_filesize = config.max_file_size
+                local ok, stats = pcall(vim.uv.fs_stat, vim.api.nvim_buf_get_name(ev.buf))
+                if not (ok and stats and stats.size > max_filesize) then
+                    vim.treesitter.start()
+                    if vim.bo.filetype ~= "dart" then
+                        vim.bo.indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
+                    end
                 end
-            end
-        end,
-    })
+            end,
+        })
+    end
 
     local rainbow_delimiters = require("rainbow-delimiters")
 

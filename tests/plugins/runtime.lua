@@ -37,4 +37,14 @@ support.eq(type(telescope.setup), "function", "telescope.setup is missing")
 local autopairs = require("vellum.plugins.runtime.autopairs")
 support.eq(type(autopairs.setup), "function", "autopairs.setup is missing")
 
+package.loaded["nvim-treesitter"] = {
+    setup = function() end,
+    install = function() end,
+}
+package.loaded["rainbow-delimiters"] = {
+    strategy = { ["global"] = {}, ["local"] = {} },
+    enable = function() end,
+}
+treesitter.setup({ ensure_installed = {} })
+
 support.finish("plugins/runtime")
