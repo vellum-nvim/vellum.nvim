@@ -59,7 +59,7 @@ function M.show()
     vim.api.nvim_set_option_value("swapfile", false, { buf = bufnr })
     vim.api.nvim_set_option_value("modifiable", false, { buf = bufnr })
 
-    vim.keymap.set("n", "q", "<Cmd>close<CR>", { buffer = bufnr, desc = "close config" })
+    vim.keymap.set("n", "q", "<Cmd>close<CR>", { buf = bufnr, desc = "close config" })
 end
 
 return M

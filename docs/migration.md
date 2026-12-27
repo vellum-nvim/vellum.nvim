@@ -5,7 +5,7 @@ Vellum is not a lazy.nvim compatibility layer. Migration is manual: keep your op
 ## Before you start
 
 1. Back up `~/.config/nvim`.
-2. Install Neovim `0.12.0` or newer and make sure `git` works.
+2. Install Neovim `0.13.0` or newer and make sure `git` works.
 3. Start from the [starter](https://github.com/vellum-nvim/starter) or follow [Installation](../README.md#installation) to add Vellum manually. Enable the first language through `extras`, for example `extras = { "lang.lua" }`.
 4. Run `:VellumInfo`, `:VellumConfig`, and `:checkhealth vellum` before adding personal plugins.
 

@@ -135,10 +135,10 @@ local function open_window(t)
 
     if t.direction == "vertical" then
         vim.wo[t.win].winfixwidth = true
-        vim.api.nvim_win_set_width(t.win, split_size(t))
+        vim.api.nvim_win_resize(t.win, split_size(t), -1)
     else
         vim.wo[t.win].winfixheight = true
-        vim.api.nvim_win_set_height(t.win, split_size(t))
+        vim.api.nvim_win_resize(t.win, -1, split_size(t))
     end
 end
 
@@ -171,7 +171,7 @@ local function start_job(t)
             "t",
             "<Esc>",
             "<Esc>",
-            { buffer = t.buf, silent = true, desc = "Send Esc to the terminal application" }
+            { buf = t.buf, silent = true, desc = "Send Esc to the terminal application" }
         )
     end
 

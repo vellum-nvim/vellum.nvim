@@ -513,7 +513,7 @@ function M.show()
                 return
             end
             start_scan(collect_jobs(true))
-        end, { buffer = buf, nowait = true, silent = true, desc = "Refresh plugin update dates" })
+        end, { buf = buf, nowait = true, silent = true, desc = "Refresh plugin update dates" })
 
         vim.api.nvim_create_autocmd("WinClosed", {
             once = true,

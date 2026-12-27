@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for helping Vellum. The core is a Lua library for Neovim `0.12+`; built-in extras are modules in the same repository.
+Thanks for helping Vellum. The core targets Neovim `0.13+` and is written in Lua; built-in extras are modules in the same repository.
 
 ## Development setup
 
@@ -27,7 +27,7 @@ bash tests/run.sh
 
 `bash scripts/check.sh` runs the same checks plus help-tag and `:checkhealth vellum` verification.
 
-CI runs `tests/run.sh` on Linux, macOS, and Windows with Neovim `0.12.6`, adds a Linux `0.12.0` job, and checks StyLua, help tags, and `:checkhealth vellum`. The runner discovers every `tests/**/*.lua` recursively, except `tests/support/` and `tests/fixtures/`, and runs each in a fresh Neovim process with `-u NONE`. Each process receives a temporary `stdpath` and `NVIM_APPNAME`, so a test never installs or updates a real plugin. `-c "cq"` makes a failed assertion exit non-zero.
+CI runs `tests/run.sh` on Linux, macOS, and Windows with Neovim `0.13.0` and checks StyLua, help tags, and `:checkhealth vellum`. The runner discovers every `tests/**/*.lua` recursively, except `tests/support/` and `tests/fixtures/`, and runs each in a fresh Neovim process with `-u NONE`. Each process receives a temporary `stdpath` and `NVIM_APPNAME`, so a test never installs or updates a real plugin. `-c "cq"` makes a failed assertion exit non-zero.
 
 To run selected tests:
 

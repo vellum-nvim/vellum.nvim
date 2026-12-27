@@ -41,7 +41,7 @@ function M.opts()
     return {
         on_attach = function(bufnr)
             local api = require("nvim-tree.api")
-            local opt = { buffer = bufnr, silent = true }
+            local opt = { buf = bufnr, silent = true }
 
             api.config.mappings.default_on_attach(bufnr)
 

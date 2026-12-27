@@ -4,6 +4,10 @@ All notable changes to Vellum are documented here. The format follows [Keep a Ch
 
 ## [Unreleased]
 
+### Changed
+
+- Vellum now targets Neovim 0.13.0 or newer. Terminal splits use `nvim_win_resize()`, buffer-local mappings and autocommands use the `buf` key, the TypeScript extra uses `Client:stop()`, and lockfile reporting honors `'packlockfile'`.
+
 ## [0.2.0] - 2026-12-08
 
 ### Added

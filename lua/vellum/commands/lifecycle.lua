@@ -195,7 +195,7 @@ local function install_post_update_hook()
         callback = function(event)
             vim.api.nvim_create_autocmd("BufWriteCmd", {
                 group = augroup,
-                buffer = event.buf,
+                buf = event.buf,
                 once = true,
                 callback = function()
                     vim.schedule(function()

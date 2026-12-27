@@ -24,7 +24,7 @@ CONTENTS                                                *vellum-contents*
 ==============================================================================
 1. REQUIREMENTS                                         *vellum-requirements*
 
-- Neovim 0.12.0 or newer with |vim.pack| and |vim.lsp.config|.
+- Neovim 0.13.0 or newer with |vim.pack| and |vim.lsp.config|.
 - Git, because vim.pack clones plugins on first start.
 - The build tools and other programs listed in README.md. Run
   |:VellumHealth| to see which of them are missing.
@@ -431,9 +431,10 @@ changed run their build step. |:VellumBuild| reruns a build on demand.
 Vellum updates itself only when it is installed by vim.pack; update a local
 checkout with `git pull` and restart Neovim.
 
-The lockfile `nvim-pack-lock.json` lives in `stdpath("config")` and should be
-committed. To roll back, restore the lockfile, restart, and run
-`:VellumUpdate plugins` so vim.pack checks out the locked revisions.
+The lockfile path comes from the 'packlockfile' option (by default
+`nvim-pack-lock.json` in `stdpath("config")`). Commit it. To roll back,
+restore the lockfile, restart, and run `:VellumUpdate plugins` so vim.pack
+checks out the locked revisions.
 
 ==============================================================================
 8. EXTRAS                                                     *vellum-extras*

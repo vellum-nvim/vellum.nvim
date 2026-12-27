@@ -60,7 +60,7 @@ end
 ---@param win integer
 ---@param buf integer
 utils.config_window = function(win, buf)
-    vim.keymap.set("n", "q", "<C-w>c", { buffer = buf })
+    vim.keymap.set("n", "q", "<C-w>c", { buf = buf })
     vim.api.nvim_set_option_value("number", false, { win = win })
     vim.api.nvim_set_option_value("relativenumber", false, { win = win })
     vim.api.nvim_set_option_value("modifiable", false, { buf = buf })

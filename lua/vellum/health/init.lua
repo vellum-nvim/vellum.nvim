@@ -29,7 +29,7 @@ local function check_metadata()
     vim.health.info(("Vellum: %s"):format(version.root() or "not found on runtimepath"))
 
     if type(vim.pack) ~= "table" then
-        vim.health.error("vim.pack is unavailable. Vellum requires Neovim 0.12 or newer.")
+        vim.health.error("vim.pack is unavailable. Vellum requires Neovim 0.13 or newer.")
     else
         vim.health.ok("vim.pack is available.")
     end
@@ -47,6 +47,9 @@ local function check_metadata()
     end
 
     local lockfile = vim.fs.joinpath(vim.fn.stdpath("config"), "nvim-pack-lock.json")
+    if vim.fn.exists("+packlockfile") == 1 then
+        lockfile = vim.o.packlockfile
+    end
     if vim.uv.fs_stat(lockfile) then
         vim.health.info(("Lockfile: %s"):format(lockfile))
     else

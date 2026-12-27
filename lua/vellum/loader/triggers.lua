@@ -59,7 +59,7 @@ local function set_filetype_mapping(keymap, opts)
     vim.api.nvim_create_autocmd("FileType", {
         pattern = keymap.ft,
         callback = function()
-            vim.keymap.set(mode, lhs, rhs, vim.tbl_extend("force", { buffer = vim.fn.bufnr() }, opts))
+            vim.keymap.set(mode, lhs, rhs, vim.tbl_extend("force", { buf = vim.fn.bufnr() }, opts))
         end,
     })
 end

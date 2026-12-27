@@ -14,7 +14,7 @@ A Neovim distribution core built on `vim.pack` and based on [IceNvim](https://gi
 
 ## Requirements
 
-- Neovim `0.12.0` or newer. Vellum uses `vim.pack`, `vim.lsp.config` auto-discovery, and the `main` branch of nvim-treesitter.
+- Neovim `0.13.0` or newer. Vellum uses `vim.pack`, `vim.lsp.config` auto-discovery, and the `main` branch of nvim-treesitter.
 - Git, because `vim.pack` clones plugins into `stdpath("data")` on first start.
 - Recommended build tools: a C compiler and `cmake` (telescope-fzf-native), `cargo` (blink.cmp's native fuzzy matcher; Blink uses its Lua matcher without it), `node` and `npm` (most Mason packages), the `tree-sitter` CLI, `python3`, and `gzip` or `7z`.
 - Optional feature tools: `rg` and `fd` for Telescope pickers, `lazygit` for `<leader>gg`, `tokei` for `:VellumTokei`, and a Nerd Font.
@@ -49,7 +49,7 @@ Add Vellum to the runtime path and call `setup()` from your `init.lua`:
 vim.pack.add({
     {
         src = "https://github.com/vellum-nvim/vellum.nvim",
-        version = vim.version.range("0.2"),
+        version = vim.version.range("0.3"),
     },
 })
 
@@ -152,7 +152,7 @@ Run `:VellumUpdate` to fetch plugin updates and open the `vim.pack` report; `:wr
 
 ## Compatibility
 
-Vellum targets Neovim `0.12.0` or newer on Linux, macOS, and Windows.
+Vellum targets Neovim `0.13.0` or newer on Linux, macOS, and Windows.
 
 The versioning, deprecation, pinning, and public-API policy lives in [docs/compatibility.md](docs/compatibility.md); release notes live in [CHANGELOG.md](CHANGELOG.md). Migration guides for LazyVim, NvChad, and AstroNvim live in [docs/migration.md](docs/migration.md).
 

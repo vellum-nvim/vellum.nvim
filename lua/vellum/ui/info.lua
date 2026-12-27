@@ -29,6 +29,9 @@ function M.lines()
     local root = version.root()
     local pack_name = version.pack_name()
     local lockfile = vim.fs.joinpath(vim.fn.stdpath("config"), "nvim-pack-lock.json")
+    if vim.fn.exists("+packlockfile") == 1 then
+        lockfile = vim.o.packlockfile
+    end
     local lsp_servers = M.enabled_lsp_servers()
 
     local startup = "n/a"
