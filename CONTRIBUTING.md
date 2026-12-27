@@ -44,7 +44,7 @@ To add a test, create a file under the directory that matches the module under t
 - Keep modules explicit and pass collaborators as parameters when two modules would otherwise depend on each other.
 - A module must not install plugins, register commands, or create autocommands when it is required. Registration goes through the composition root (`lua/vellum/init.lua`) or an explicit `register()`/`start()` call.
 - User-visible changes go under `Unreleased` in `CHANGELOG.md`.
-- Command, option, and schema changes must update `README.md` and `doc/vellum.txt`; regenerate `doc/tags`.
+- Command, option, and schema changes must update `doc/vellum.txt` and the owning page (`README.md` or a guide under `docs/`); regenerate `doc/tags`.
 
 ## Adding an extra
 
@@ -53,7 +53,7 @@ Extras live in `lua/vellum/extras/`:
 1. Add `lua/vellum/extras/lang/<name>.lua` for a language extra, or `lua/vellum/extras/<name>.lua` for a host-integration extra. Return a table (or a function that returns one) with optional `plugins`, `enabled_plugins`, `requires`, `lsp`, `parsers`, `keymaps`, `groups`, and `disabled_plugins`.
 2. Add the name and a one-line description to `lua/vellum/extras/registry.lua`.
 3. Add a test under `tests/extras/` that enables the extra and checks the merged LSP, parser, plugin, keymap, or enabled state. `tests/extras/registry.lua` fails when a module and the registry drift apart.
-4. Update the extras list in `README.md` and `doc/vellum.txt` if the public list changed.
+4. Update the extras list in `docs/plugins.md` and `doc/vellum.txt` if the public list changed.
 
 Most extras are data. `enabled_plugins` turns existing plugin sections on; `requires` pulls in another extra (every language extra requires `lsp`); a new `plugins` section is enabled automatically. Do not add network calls, host checks, or heavy setup work to an extra module. VS Code-specific behavior belongs in `lua/vellum/vscode/`; the core and extras must not branch on `vim.g.vscode`. A language extra must carry the complete server registration in its own `lsp` table: `enabled`, `setup`, `formatter`, and `managed_by_plugin`. Core has no default server table, so a registration that is not in the extra does not exist.
 

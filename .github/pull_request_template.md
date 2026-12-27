@@ -8,7 +8,7 @@
 - [ ] Core smoke test
 - [ ] Relevant merge/preset/extras tests
 - [ ] `:checkhealth vellum`
-- [ ] README and `doc/vellum.txt` updated for user-visible changes
+- [ ] Owning docs page (`README.md`, a guide under `docs/`, or `doc/vellum.txt`) updated for user-visible changes
 - [ ] `doc/tags` regenerated
 
 ## Breaking changes

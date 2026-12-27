@@ -2,8 +2,8 @@
 *vellum* *vellum.nvim*
 
 Vellum packages editor defaults, a vim.pack plugin loader, a default plugin
-set, LSP wiring, built-in extras, and colorschemes. It is a library: it never
-calls setup() on its own. Call |vellum-setup| from your init.lua.
+set, LSP wiring, built-in extras, and colorschemes. It never calls setup() on
+its own; call |vellum-setup| from your init.lua.
 
 ==============================================================================
 CONTENTS                                                *vellum-contents*
@@ -26,7 +26,7 @@ CONTENTS                                                *vellum-contents*
 
 - Neovim 0.13.0 or newer with |vim.pack| and |vim.lsp.config|.
 - Git, because vim.pack clones plugins on first start.
-- The build tools and other programs listed in README.md. Run
+- The build tools and other programs listed in docs/installation.md. Run
   |:VellumHealth| to see which of them are missing.
 - Rust (`cargo`) is optional: it builds Blink's native fuzzy matcher.
   Without it, Blink uses its Lua matcher.
@@ -34,9 +34,9 @@ CONTENTS                                                *vellum-contents*
 ==============================================================================
 2. INSTALLATION                                             *vellum-install*
 
-README.md owns installation: add Vellum with vim.pack and call setup() from
-init.lua, or prepend a local checkout to 'runtimepath'. The starter template
-is the shortest path to a working editor:
+docs/installation.md owns installation: add Vellum with vim.pack and call
+setup() from init.lua, or prepend a local checkout to 'runtimepath'. The
+starter template is the shortest path to a working editor:
 
     https://github.com/vellum-nvim/starter
 
@@ -484,7 +484,7 @@ The starter is a separate repository:
 
 It uses `preset = "balanced"` and keeps personal options, keymaps, plugins,
 and LSP servers in small files. Install and layout instructions live in its
-README and in README.md.
+README and in docs/installation.md.
 
 ==============================================================================
 10. VERSIONING                                            *vellum-versioning*
