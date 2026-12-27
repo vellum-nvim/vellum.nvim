@@ -8,3 +8,7 @@ temp/
 # os
 .DS_Store
 Desktop.ini
+
+# agents
+AGENTS.md
+CLAUDE.md
