@@ -11,6 +11,7 @@ All notable changes to Vellum are documented here. The format follows [Keep a Ch
 ### Fixed
 
 - Starting with `treesitter_parsers = {}` or no available parsers no longer fails when creating the treesitter `FileType` autocommand.
+- A lazy key mapping pressed in a buffer without a filetype still re-dispatches the wildcard `FileType` autocommands.
 
 ## [0.2.0] - 2026-12-08
 

@@ -122,7 +122,7 @@ function Triggers:add(section, source, load_function)
                         return
                     end
                     mark_trigger(section, { type = "keys", value = lhs })
-                    vim.api.nvim_exec_autocmds("FileType", { pattern = ft })
+                    vim.api.nvim_exec_autocmds("FileType", { pattern = ft ~= "" and ft or "*" })
                     local keys = vim.api.nvim_replace_termcodes(lhs, true, true, true)
                     vim.api.nvim_feedkeys(keys, "m", false)
                 end
